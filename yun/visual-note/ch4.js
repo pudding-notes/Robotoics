@@ -782,7 +782,8 @@
             t: '숫자 대입',
             do(S) { rpArrows(S, p, 1); },
             tex: R`\begin{aligned}&s_1 = \sin ${p.t1}^\circ = ${f(s(p.t1), 4)},\quad c_1 = \cos ${p.t1}^\circ = ${f(c(p.t1), 4)}\\ {}^0v_x &= -d_2s_1\dot\theta_1 + c_1\dot d_2 = -(${p.d2})(${f(s(p.t1), 4)})(${p.td1}) + (${f(c(p.t1), 4)})(${p.dd2}) = ${f(-p.d2 * s(p.t1) * p.td1, 4)} + ${f(c(p.t1) * p.dd2, 4)} = ${f(r.v0[0], 4)}\ \text{m/s}\\ {}^0v_y &= d_2c_1\dot\theta_1 + s_1\dot d_2 = (${p.d2})(${f(c(p.t1), 4)})(${p.td1}) + (${f(s(p.t1), 4)})(${p.dd2}) = ${f(p.d2 * c(p.t1) * p.td1, 4)} + ${f(s(p.t1) * p.dd2, 4)} = ${f(r.v0[1], 4)}\ \text{m/s}\\ |{}^0v_2| &= \sqrt{v_x^2+v_y^2} = \sqrt{(${f(r.v0[0], 4)})^2 + (${f(r.v0[1], 4)})^2} = \sqrt{${f(r.v0[0] ** 2 + r.v0[1] ** 2, 5)}} = ${f(sp, 4)}\ \text{m/s}\end{aligned}`,
-            html: R`<p>크기는 프레임에 무관하므로 \({}^2v_2\)로도 확인할 수 있습니다: \(\sqrt{(d_2\dot\theta_1)^2 + \dot d_2^{\,2}} = \sqrt{${f(p.d2 * p.td1, 4)}^2 + ${f(p.dd2, 4)}^2} = ${f(sp, 4)}\).</p>`
+            html: R`<p>크기는 프레임에 무관하므로 \({}^2v_2\)로도 확인할 수 있습니다: \(\sqrt{(d_2\dot\theta_1)^2 + \dot d_2^{\,2}} = \sqrt{${f(p.d2 * p.td1, 4)}^2 + ${f(p.dd2, 4)}^2} = ${f(sp, 4)}\).</p>
+            <p>방향: \({}^2v_2\)의 두 성분(팔에 수직 \(d_2\dot\theta_1\), 팔 방향 \(\dot d_2\))이 서로 수직이므로, 공구는 팔에서 \(\text{atan2}(d_2\dot\theta_1, \dot d_2) = ${f(Math.atan2(p.d2 * p.td1, p.dd2) / D, 1)}^\circ\) 돌아간 방향, 즉 \(\hat X_0\)에서 \(${f(p.t1 + Math.atan2(p.d2 * p.td1, p.dd2) / D, 1)}^\circ\) 방향으로 움직입니다.</p>`
           },
           {
             t: '움직여 보기',
