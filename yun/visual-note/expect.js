@@ -567,5 +567,146 @@
     });
   }
 
+
+  /* ===== E13 · Ch6: inertia of a link with payload ===== */
+  {
+    const m = 2, Lr = 0.6, mp = 1, al = 5;
+    const Ic = m * Lr * Lr / 12, Ie = m * Lr * Lr / 3, Ip = mp * Lr * Lr, Itot = Ie + Ip;
+    sec({
+      id: 'e-ch6-1', group: 'practice', ref: '강의 6 · 관성 텐서·평행축', title: '예상 13 · 링크와 짐: 모터가 느끼는 관성',
+      view: { pos: [1.2, -2.6, 1.6], target: [0.3, 0, 0.2] }, grid: [2, 0.2], scale: 0.4, fsize: 1,
+      build() {
+        const scene = (S, lv) => { wipe(S); fr(S, 'J', I(), { label: '관절', size: 0.3 }); body(S, 'hub', 'J', 'cyl', [0.05, 0.12], [0, 0, 0], { c: 'j1' }); body(S, 'rod', 'J', 'box', [Lr, 0.04, 0.04], [Lr / 2, 0, 0], { c: 'body' }); pt(S, 'cm', [Lr / 2, 0, 0], 'C', { c: 'pt' }); if (lv >= 1) body(S, 'pay', 'J', 'sph', [0.06], [Lr, 0, 0], { c: 'warn' }); arc(S, 'w', { c: [0, 0, 0.08], n: Z, u: X, ang: 120, r: 0.2, col: 'acc', label: 'θ̈' }); };
+        return {
+          answers: [{ label: R`\(I_{zz}\ (\text{관절})\)`, val: Ie, unit: 'kg·m²', tol: 0.002, dp: 3 }, { label: R`\(\tau\)`, val: Itot * al, unit: 'N·m', tol: 0.01, dp: 3 }],
+          init(S) { scene(S, 0); },
+          steps: [
+            {
+              t: '문제',
+              html: head(13, 'Lecture 6 type', 15, R`<p>A link is modeled as a slender uniform rod of mass \(m = 2\) kg and length \(L = 0.6\) m, rotating in a horizontal plane about a joint at one end (gravity does not act on this motion).</p>
+              <p>(a) The inertia of the rod about a vertical axis through its center of mass is \({}^CI_{zz} = mL^2/12\). Use the parallel-axis theorem to find \(I_{zz}\) about the joint. Explain why it is four times larger.</p>
+              <p>(b) The robot now grips a payload of \(1\) kg (point mass) at the tip. Find the total inertia about the joint and the torque needed for \(\ddot\theta = 5\) rad/s².</p>
+              <p>(c) Explain why, in a real arm, the motors near the base must be much stronger even when they do not hold anything heavier.</p>`)
+            },
+            {
+              t: '(a) 평행축 정리',
+              do(S) { scene(S, 0); },
+              tex: R`{}^CI_{zz} = \frac{mL^2}{12} = ${f(Ic, 3)},\qquad I_{zz} = {}^CI_{zz} + m\left(\frac L2\right)^2 = \frac{mL^2}{12} + \frac{mL^2}{4} = \frac{mL^2}{3} = ${f(Ie, 3)}\ \text{kg·m}^2`,
+              html: R`<p>질량 중심이 관절에서 \(L/2\) 떨어져 있어 \(m(L/2)^2\)이 더해집니다. 회전축에서 멀리 있는 질량일수록 거리의 <b>제곱</b>으로 관성을 키우므로, 같은 막대라도 끝을 잡고 돌리면 가운데를 잡을 때보다 4배 무겁게 느껴집니다.</p>`
+            },
+            {
+              t: '(b) 짐을 들면',
+              do(S) { scene(S, 1); },
+              tex: R`I_{tot} = \frac{mL^2}{3} + m_pL^2 = ${f(Ie, 3)} + ${f(Ip, 3)} = ${f(Itot, 3)}\ \text{kg·m}^2,\qquad \tau = I_{tot}\ddot\theta = ${f(Itot, 3)}\times5 = ${f(Itot * al, 2)}\ \text{N·m}`,
+              html: R`<p>짐(1 kg)이 막대(2 kg)보다 가볍지만 끝에 있어서 관성은 막대보다 더 큽니다. 짐이 끝에 있을수록 로봇이 같은 속도로 가속하기 어려워집니다.</p>`
+            },
+            {
+              t: '(c) 베이스 모터가 큰 이유',
+              tex: R`M_{11} = (m_1+m_2)l_1^2 + m_2l_2^2 + 2m_2l_1l_2c_2\quad(\text{6.4절 2링크})`,
+              html: R`<p>관절 1은 자기 뒤에 달린 <b>모든 링크와 짐</b>을 돌려야 하고, 그것들이 관절 1에서 가장 멀리 있습니다. 질량 행렬의 \(M_{11}\)이 가장 큰 이유이고, 중력 항 \(G_1\)도 같은 이유로 가장 큽니다. 그래서 산업용 로봇은 베이스 쪽 모터·감속기가 가장 크고, 손목 쪽은 작고 가볍게 만듭니다.</p>`
+            }
+          ]
+        };
+      }
+    });
+  }
+
+  /* ===== E14 · Ch6: centrifugal & gravity terms of the 2-link arm ===== */
+  {
+    const m1 = 2, m2 = 1, l1 = 1, l2 = 0.8, g = 9.81, base = rx(90);
+    const MVG = (q, qd) => { const c2 = c(q[1]), s2 = s(q[1]), c1 = c(q[0]), c12 = c(q[0] + q[1]); return { M: [[(m1 + m2) * l1 * l1 + m2 * l2 * l2 + 2 * m2 * l1 * l2 * c2, m2 * l2 * l2 + m2 * l1 * l2 * c2], [m2 * l2 * l2 + m2 * l1 * l2 * c2, m2 * l2 * l2]], V: [-m2 * l1 * l2 * s2 * qd[1] ** 2 - 2 * m2 * l1 * l2 * s2 * qd[0] * qd[1], m2 * l1 * l2 * s2 * qd[0] ** 2], G: [m2 * l2 * g * c12 + (m1 + m2) * l1 * g * c1, m2 * l2 * g * c12] }; };
+    const q = [0, 90], qd = [1, 0], r1 = MVG(q, qd);
+    sec({
+      id: 'e-ch6-2', group: 'practice', ref: '강의 6 · 2링크 M·V·G', title: '예상 14 · 2링크 팔: 원심력과 중력 항 읽기',
+      view: { pos: [0.6, -5.4, 1.2], target: [0.6, 0, 0.5] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
+      build() {
+        const scene = (S, lv) => { wipe(S); robot(S, [row(0, 0, 0), row(0, l1, 0)], q, { base, tool: l2, fs: 0.3, w: 0.05, jr: 0.08, jh: 0.14, noDrag: true, frameOpt: { 0: { size: 0.45 } } }); fr(S, 'Tp', mul(base, tr(l1, l2, 0)), { hidden: true }); body(S, 'mm2', 'Tp', 'sph', [0.1], [0, 0, 0], { c: 'j2' }); body(S, 'mm1', 'F2', 'sph', [0.13], [0, 0, 0], { c: 'j1' }); if (lv >= 1) vec(S, 'cf', { f: 'Tp', p: O }, { f: 'Tp', p: [0.5, 0.4, 0] }, { c: 'warn', label: '원심력 (바깥으로)', w: 1 }); if (lv >= 2) vec(S, 'gv', [l1, 0, 0], [l1, 0, -0.6], { c: 'k', label: 'm g', w: 1 }); };
+        return {
+          answers: [{ label: R`\(\tau_1\)`, val: r1.V[0] + r1.G[0], unit: 'N·m', tol: 0.02, dp: 2 }, { label: R`\(\tau_2\)`, val: r1.V[1] + r1.G[1], unit: 'N·m', tol: 0.01, dp: 3 }],
+          init(S) { scene(S, 0); },
+          steps: [
+            {
+              t: '문제',
+              html: head(14, 'Lecture 6 type', 20, R`<p>The 2-link planar arm with point masses at the link ends (\(m_1 = 2\), \(m_2 = 1\) kg, \(l_1 = 1\), \(l_2 = 0.8\) m, gravity \(-\hat Y_0\)) has \(\tau = M(\Theta)\ddot\Theta + V(\Theta,\dot\Theta) + G(\Theta)\) with</p>
+              \[V = \begin{bmatrix}-m_2l_1l_2s_2\dot\theta_2^2 - 2m_2l_1l_2s_2\dot\theta_1\dot\theta_2\\ m_2l_1l_2s_2\dot\theta_1^2\end{bmatrix},\quad G = \begin{bmatrix}m_2l_2gc_{12} + (m_1+m_2)l_1gc_1\\ m_2l_2gc_{12}\end{bmatrix}.\]
+              <p>The arm is at \(\Theta = (0^\circ, 90^\circ)\) (link 1 horizontal, link 2 pointing up), with \(\dot\Theta = (1, 0)\) rad/s and \(\ddot\Theta = 0\).</p>
+              <p>(a) Compute \(V\), \(G\) and \(\tau\).</p>
+              <p>(b) Joint 2 is not moving and gravity gives no torque on it, yet \(\tau_2 \ne 0\). Explain physically where \(\tau_2\) comes from. What happens to it if \(\dot\theta_1\) doubles?</p>
+              <p>(c) Which term is a centrifugal term and which is a Coriolis term? Why does \(G_1\) dominate here?</p>`)
+            },
+            {
+              t: '(a) 값 대입',
+              do(S) { scene(S, 0); },
+              tex: R`s_2 = 1,\ c_2 = 0,\ c_1 = 1,\ c_{12} = 0:\quad V = ${cv(r1.V, 2)},\quad G = \begin{bmatrix}0 + 3\cdot1\cdot9.81\\ 0\end{bmatrix} = ${cv(r1.G, 2)},\quad \tau = V + G = ${cv([r1.V[0] + r1.G[0], r1.V[1] + r1.G[1]], 2)}\ \text{N·m}`,
+              html: R`<p>\(\ddot\Theta = 0\)이므로 \(M\ddot\Theta\) 항은 사라지고, \(\dot\theta_2 = 0\)이므로 \(V_1\)의 두 항도 0입니다.</p>`
+            },
+            {
+              t: '(b) τ₂는 원심력을 붙잡는 토크',
+              do(S) { scene(S, 1); },
+              tex: R`\tau_2 = m_2l_1l_2s_2\dot\theta_1^2 = 1\cdot1\cdot0.8\cdot1\cdot1^2 = 0.8\ \text{N·m}\qquad(\dot\theta_1 \times 2\ \Rightarrow\ \tau_2 \times 4)`,
+              html: R`<p>관절 1이 돌면 질량 \(m_2\)는 관절 1을 중심으로 원운동을 하므로 바깥쪽(관절 1에서 멀어지는 방향)으로 당겨집니다. 링크 2가 세로로 서 있으면 이 힘이 관절 2를 축으로 링크 2를 쓰러뜨리려 하고, 관절 2 모터가 이를 붙잡아야 합니다(빨간 화살표).</p>
+              <p>원심력은 속도의 <b>제곱</b>에 비례하므로 \(\dot\theta_1\)이 2배면 4배가 됩니다. 빠른 로봇에서 \(V\) 항을 무시할 수 없는 이유입니다.</p>`
+            },
+            {
+              t: '(c) 항의 이름과 중력이 큰 이유',
+              do(S) { scene(S, 2); },
+              tex: R`\underbrace{\dot\theta_i^2}_{\text{원심력}}\qquad \underbrace{\dot\theta_1\dot\theta_2}_{\text{코리올리}}\qquad G_1 = (m_1+m_2)l_1g = 29.43\ \text{N·m}`,
+              html: R`${ls([R`\(\dot\theta_i^2\) 항(같은 관절 속도의 제곱): 원심력`, R`\(\dot\theta_1\dot\theta_2\) 항(서로 다른 관절 속도의 곱): 코리올리 힘. 6.2절의 \(2\Omega\times v\)에서 옴`, R`\(G_1\): 링크 1이 수평이라 두 질량 모두 관절 1에서 \(l_1\)만큼 수평으로 떨어져 있어 중력의 지렛대 팔이 최대. 느린 동작에서는 토크의 대부분이 중력을 버티는 데 쓰임`])}`
+            }
+          ]
+        };
+      }
+    });
+  }
+
+  /* ===== E15 · Ch6: Lagrangian RP — what the prismatic actuator feels ===== */
+  {
+    const m2 = 1, g = 9.81, d2 = 0.5, w = 2;
+    const f2 = (t1, dd2) => m2 * dd2 - m2 * d2 * w * w + m2 * g * s(t1);
+    const base = rx(90), DS = 2.2;
+    sec({
+      id: 'e-ch6-3', group: 'practice', ref: '강의 6 · 라그랑주 (RP 팔)', title: '예상 15 · RP 팔: 늘어나는 관절이 느끼는 힘',
+      view: { pos: [0.6, -5.0, 1.2], target: [0.6, 0, 0.6] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
+      build() {
+        const scene = (S, t1, F) => { wipe(S); const T1 = mul(base, rz(t1)); fr(S, 'F0', base, { label: '0', size: 0.6 }); fr(S, 'F1', T1, { hidden: true }); body(S, 'hub', 'F1', 'cyl', [0.1, 0.18], [0, 0, 0], { c: 'j1' }); body(S, 'rod', 'F1', 'box', [d2 * DS, 0.07, 0.07], [d2 * DS / 2, 0, 0], { c: 'j2' }); body(S, 'm2', 'F1', 'sph', [0.09], [d2 * DS, 0, 0], { c: 'warn' }); if (F != null && Math.abs(F) > 0.05) vec(S, 'f2', { f: 'F1', p: [d2 * DS, 0, 0] }, { f: 'F1', p: [d2 * DS + F * 0.08, 0, 0] }, { c: 'k', label: `f₂ = ${f(F, 2)} N`, w: 1.1 }); };
+        return {
+          answers: [{ label: R`\(f_2\ (\theta_1 = 0)\)`, val: f2(0, 0), unit: 'N', tol: 0.01, dp: 2 }, { label: R`\(f_2\ (\theta_1 = 90^\circ)\)`, val: f2(90, 0), unit: 'N', tol: 0.01, dp: 2 }],
+          init(S) { scene(S, 0, null); },
+          steps: [
+            {
+              t: '문제',
+              html: head(15, 'Lecture 6 type', 20, R`<p>For the RP arm of the lecture example, link 2 (mass \(m_2 = 1\) kg) has its center of mass at the variable distance \(d_2\) from joint 1. Gravity acts along \(-\hat Y_0\), and \(\theta_1\) is measured from the horizontal.</p>
+              <p>(a) Write the kinetic and potential energy of link 2 and derive the equation for the prismatic force \(f_2\) using Lagrange's equation.</p>
+              <p>(b) The arm spins at \(\dot\theta_1 = 2\) rad/s with \(d_2 = 0.5\) m held constant (\(\dot d_2 = \ddot d_2 = 0\)). Find \(f_2\) at \(\theta_1 = 0^\circ\) and at \(\theta_1 = 90^\circ\). Interpret the sign of each.</p>
+              <p>(c) From \(\tau_1\), explain why extending \(d_2\) makes joint 1 harder to accelerate.</p>`)
+            },
+            {
+              t: '(a) 에너지에서 운동 방정식으로',
+              tex: R`\begin{aligned}k_2 &= \tfrac12m_2(d_2^2\dot\theta_1^2 + \dot d_2^2) + \tfrac12I_{zz2}\dot\theta_1^2,\qquad u_2 = m_2g\,d_2s_1 + \text{const}\\ \frac{d}{dt}\frac{\partial k_2}{\partial\dot d_2} &= m_2\ddot d_2,\quad \frac{\partial k_2}{\partial d_2} = m_2d_2\dot\theta_1^2,\quad \frac{\partial u_2}{\partial d_2} = m_2g\,s_1\\ f_2 &= m_2\ddot d_2 - m_2d_2\dot\theta_1^2 + m_2g\,s_1\end{aligned}`,
+              html: R`<p>힘의 평형을 따로 세우지 않아도, 에너지를 \(d_2\)로 미분하는 것만으로 "가속에 드는 힘 − 원심력 + 중력"이 나옵니다.</p>`
+            },
+            {
+              t: '(b) 수평일 때: 원심력을 당겨서 붙잡는다',
+              do(S) { scene(S, 0, f2(0, 0)); },
+              tex: R`\theta_1 = 0^\circ:\ f_2 = 0 - 1\cdot0.5\cdot2^2 + 1\cdot9.81\cdot0 = ${f(f2(0, 0), 2)}\ \text{N}`,
+              html: R`<p>음수 = 안쪽으로 <b>당기는</b> 힘입니다. 돌고 있는 질량은 바깥으로 날아가려 하므로(원심력 \(m_2d_2\dot\theta_1^2 = 2\) N), 길이를 유지하려면 직동 관절이 그만큼 당겨 줘야 합니다. 돌리는 줄 끝의 돌멩이를 손이 당기는 것과 같습니다.</p>`
+            },
+            {
+              t: '(b) 수직일 때: 중력이 더해진다',
+              do(S) { scene(S, 90, f2(90, 0)); },
+              tex: R`\theta_1 = 90^\circ:\ f_2 = 0 - 2 + 1\cdot9.81\cdot1 = ${f(f2(90, 0), 2)}\ \text{N}`,
+              html: R`<p>팔이 위를 향하면 중력(9.81 N)이 막대를 아래로, 즉 관절 쪽으로 누릅니다. 원심력이 그중 2 N을 덜어 주어 직동 관절은 위로 7.81 N을 <b>밀어</b> 버팁니다. 같은 속도라도 자세에 따라 필요한 힘의 방향까지 바뀝니다.</p>`
+            },
+            {
+              t: '(c) 늘이면 돌리기 무거워진다',
+              tex: R`\tau_1 = \left(m_1l_1^2 + I_{zz1} + I_{zz2} + m_2d_2^2\right)\ddot\theta_1 + 2m_2d_2\dot d_2\dot\theta_1 + (m_1l_1 + m_2d_2)g\,c_1`,
+              html: R`<p>\(\ddot\theta_1\) 앞의 계수(질량 행렬 \(M_{11}\))에 \(m_2d_2^2\)이 있어, 막대를 늘일수록 거리의 제곱으로 관성이 커집니다. 피겨 선수가 팔을 펴면 회전이 느려지는 것과 같은 원리입니다. 또 늘이는 동안(\(\dot d_2 \ne 0\))에는 코리올리 항 \(2m_2d_2\dot d_2\dot\theta_1\)이 관절 1을 거스르는 토크로 나타납니다.</p>`
+            }
+          ]
+        };
+      }
+    });
+  }
+
   window.COURSE.chapters.push({ id: 'expect', title: '예상 시험 문제 (과제형)', short: '📌 예상 문제', sections });
 })();
