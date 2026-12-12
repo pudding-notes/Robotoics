@@ -40,11 +40,12 @@
   function buildRail() {
     const rail = $('rail'), sel = $('railsel');
     rail.innerHTML = ''; sel.innerHTML = '';
-    Object.keys(GROUPS).forEach(g => {
+    const GR = chap.groups || GROUPS;
+    Object.keys(GR).forEach(g => {
       const list = chap.sections.filter(s => s.group === g);
       if (!list.length) return;
-      const h = document.createElement('h3'); h.textContent = GROUPS[g]; rail.appendChild(h);
-      const og = document.createElement('optgroup'); og.label = GROUPS[g]; sel.appendChild(og);
+      const h = document.createElement('h3'); h.textContent = GR[g]; rail.appendChild(h);
+      const og = document.createElement('optgroup'); og.label = GR[g]; sel.appendChild(og);
       list.forEach(s => {
         const b = document.createElement('button');
         b.dataset.id = s.id;
@@ -100,7 +101,7 @@
     ENG.setGrid(...(built.grid || sec.grid || [6, 1]));
     if (newSection) ENG.clearPools();
     if (newSection || built.view) ENG.setView(built.view || sec.view || {}, false);
-    $('eyebrow').textContent = `${chap.short} · ${GROUPS[sec.group]}${sec.ref ? ' · ' + sec.ref : ''}`;
+    $('eyebrow').textContent = `${chap.short} · ${(chap.groups || GROUPS)[sec.group]}${sec.ref ? ' · ' + sec.ref : ''}`;
     $('secTitle').textContent = sec.title;
     buildParams();
     buildAnswers();

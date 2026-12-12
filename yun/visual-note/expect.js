@@ -665,7 +665,7 @@
     const f2 = (t1, dd2) => m2 * dd2 - m2 * d2 * w * w + m2 * g * s(t1);
     const base = rx(90), DS = 2.2;
     sec({
-      id: 'e-ch6-3', group: 'practice', ref: '강의 6 · 라그랑주 (RP 팔)', title: '예상 15 · RP 팔: 늘어나는 관절이 느끼는 힘',
+      id: 'e-ch6-3', group: 'practice', ref: '강의 6 · 라그랑주 (RP 팔)', title: '예상 15 · RP 팔: 늘어나는 관절이 느끼는 힘 (시험 범위 아님)',
       view: { pos: [0.6, -5.0, 1.2], target: [0.6, 0, 0.6] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
       build() {
         const scene = (S, t1, F) => { wipe(S); const T1 = mul(base, rz(t1)); fr(S, 'F0', base, { label: '0', size: 0.6 }); fr(S, 'F1', T1, { hidden: true }); body(S, 'hub', 'F1', 'cyl', [0.1, 0.18], [0, 0, 0], { c: 'j1' }); body(S, 'rod', 'F1', 'box', [d2 * DS, 0.07, 0.07], [d2 * DS / 2, 0, 0], { c: 'j2' }); body(S, 'm2', 'F1', 'sph', [0.09], [d2 * DS, 0, 0], { c: 'warn' }); if (F != null && Math.abs(F) > 0.05) vec(S, 'f2', { f: 'F1', p: [d2 * DS, 0, 0] }, { f: 'F1', p: [d2 * DS + F * 0.08, 0, 0] }, { c: 'k', label: `f₂ = ${f(F, 2)} N`, w: 1.1 }); };

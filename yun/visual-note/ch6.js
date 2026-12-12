@@ -269,7 +269,7 @@
     const draw = (S, st) => { wipe(S); arm2(S, st.q); const d = dyn2(st.q, st.qd, st.qdd); tq(S, 't1', 'J1', d.tau[0], 7, { col: 'j1', label: 'τ₁', r: 0.34 }); tq(S, 't2', 'J2', d.tau[1], 7, { col: 'j2', label: 'τ₂', r: 0.28 }); return d; };
     const plotOf = p => { const tj = traj(p), part = (k, key) => t => { const st = tj(t), d = dyn2(st.q, st.qd, st.qdd); return key === 'tau' ? d.tau[k] : key === 'M' ? d.Ma[k] : d[key][k]; }; return plot([0, 1].map(k => ({ title: `τ${k ? '₂' : '₁'} (N·m)`, series: [{ n: '합', f: part(k, 'tau'), c: 'var(--ink)', w: 2 }, { n: 'MΘ̈', f: part(k, 'M'), c: 'var(--j1)' }, { n: 'V', f: part(k, 'V'), c: 'var(--j2)' }, { n: 'G', f: part(k, 'G'), c: 'var(--acc)', dash: true }] })), p.T, p.u / 100 * p.T, '토크와 세 성분'); };
     sec({
-      id: 'c6-2link', group: 'lecture', ref: '슬라이드 22–24', title: '6.4 예제: 2링크 팔과 M·V·G 구조',
+      id: 'c6-2link', group: 'lecture', ref: '슬라이드 22–24', title: '6.4 예제: 2링크 팔과 M·V·G 구조 (M·V·G 정리는 범위 밖)',
       view: { pos: [0.3, -5.6, 1.0], target: [0.3, 0, 0.5] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
       build() {
         const st0 = traj(v0)(v0.u / 100 * v0.T);
@@ -331,7 +331,7 @@
     };
     const eom = p => { const { m1, m2, l1, I1, I2, g } = RP, d = p.d2; return { M: [[m1 * l1 * l1 + I1 + I2 + m2 * d * d, 0], [0, m2]], V: [2 * m2 * d * p.dd * p.w, -m2 * d * p.w * p.w], G: [(m1 * l1 + m2 * d) * g * c(p.t1), m2 * g * s(p.t1)] }; };
     sec({
-      id: 'c6-lagrange', group: 'lecture', ref: '슬라이드 25–28', title: '6.5 라그랑주 방법 (예제: RP 팔)',
+      id: 'c6-lagrange', group: 'lecture', ref: '슬라이드 25–28', title: '6.5 라그랑주 방법 (시험 범위 아님)',
       view: { pos: [0.6, -5.0, 1.2], target: [0.6, 0, 0.6] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
       build() {
         return {
@@ -386,7 +386,7 @@
     const Tt = A => [[A[0][0], A[1][0]], [A[0][1], A[1][1]]];
     const Mx = q => { const Ji = inv2(Jof(q)); return mm(mm(Tt(Ji), dyn2(q, [0, 0], [0, 0]).M), Ji); };
     sec({
-      id: 'c6-cart', group: 'lecture', ref: '슬라이드 29–31', title: '6.6 직교 공간의 동역학',
+      id: 'c6-cart', group: 'lecture', ref: '슬라이드 29–31', title: '6.6 직교 공간의 동역학 (시험 범위 아님)',
       view: { pos: [0.3, -5.6, 1.0], target: [0.3, 0, 0.5] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
       build() {
         return {
@@ -430,7 +430,7 @@
     const fr_ = (w, p) => p.c * Math.sign(w) + p.v * w;
     const fplot = p => { const W = 330, H = 120, ML = 30, xs = w => ML + (W - ML - 8) * (w + 2) / 4, lim = Math.max(1, p.c + 2 * p.v) * 1.1, ys = v => 8 + (H - 16) * (1 - (v + lim) / (2 * lim)); let pth = ''; for (let i = 0; i <= 200; i++) { const w = -2 + 4 * i / 200; pth += `${i ? 'L' : 'M'}${xs(w).toFixed(1)},${ys(fr_(w === 0 ? 1e-9 : w, p)).toFixed(1)}`; } return `<div class="vh">마찰 토크 τ<sub>friction</sub> vs 관절 속도 θ̇</div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;max-width:100%" font-family="var(--f-mono)"><line x1="${ML}" x2="${W - 8}" y1="${ys(0)}" y2="${ys(0)}" stroke="var(--grid2)"/><line x1="${xs(0)}" x2="${xs(0)}" y1="8" y2="${H - 8}" stroke="var(--grid2)"/><path d="${pth}" fill="none" stroke="var(--acc)" stroke-width="2"/><text x="${W - 8}" y="${ys(0) - 4}" text-anchor="end" font-size="9" fill="var(--mute)">θ̇</text></svg>`; };
     sec({
-      id: 'c6-friction', group: 'lecture', ref: '슬라이드 32–33', title: '6.7 마찰과 계산량',
+      id: 'c6-friction', group: 'lecture', ref: '슬라이드 32–33', title: '6.7 마찰과 계산량 (시험 범위 아님)',
       view: { pos: [0.3, -5.6, 1.0], target: [0.3, 0, 0.5] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
       build() {
         return {
