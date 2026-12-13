@@ -37,7 +37,7 @@
     const f3 = F3 || [0, 0, 0];
     const f2 = ad(f3, F2), n2 = ad(cr([l2, 0, 0], F2), cr([l2, 0, 0], f3));
     const Rf2 = Rv(q[1], f2), f1 = ad(Rf2, F1), n1 = ad(cr([l1, 0, 0], F1), Rv(q[1], n2), cr([l1, 0, 0], Rf2));
-    return { w1, wd1, vd1, vc1, F1, w2, wd2, vd2, vc2, F2, f2, n2, Rf2, f1, n1, tau: [n1[2], n2[2]] };
+    return { w1, wd1, vd1, vc1, F1, w2, wd2, vd2, vc2, F2, f3, f2, n2, Rf2, f1, n1, tau: [n1[2], n2[2]] };
   }
   function mvg(q, qd, qdd, p) {
     const { m1, m2, l1, l2 } = p, g = p.g == null ? 9.81 : p.g, c2 = Math.cos(q[1]), s2 = Math.sin(q[1]), c1 = Math.cos(q[0]), c12 = Math.cos(q[0] + q[1]);
@@ -68,6 +68,7 @@
   const tq = (S, id, fid, tau, k, o) => { const ang = Math.max(-330, Math.min(330, tau * k)); if (Math.abs(ang) < 2) return; arc(S, id, Object.assign({ f: fid, c: [0, 0, 0.02], n: Z, u: X, ang, r: 0.3 }, o)); };
 
   const FV = (S, r, p, o) => window.DYNVIZ.forceViz(S, r, p, o);
+  const WT = (st, r, p, o) => window.DYNVIZ.withTerms(st, r, p, o);
   const FVNOTE = R`<p class="note">3D: 관성력 \(F_i\)(청록·분홍, 중력 포함)는 질량 위치에, 관절 힘 \(f_i\)(빨강)는 관절 위치에 작용하고, 호는 관절 토크 \(\tau_i\)입니다.</p>`;
   const sections = [];
   const sec = o => sections.push(o);
@@ -197,13 +198,13 @@
       return {
         init(S) { arm(S, q, p); },
         steps: [
-          {
+          WT({
             t: '끝에서 베이스로: f, n, τ',
             do(S) { arm(S, q, p); FV(S, ne2(q, [1, 0.5], [0.5, 0.2], p), p, { k: 0.03, kt: 8 }); },
             tex: R`{}^2f_2 = {}^2F_2 + {}^2f_3,\quad {}^2n_2 = {}^2P_{C_2}\times{}^2F_2 + {}^2P_3\times{}^2f_3,\quad \tau_2 = n_{2,z} = l_2F_{2,y}\ (f_3 = 0)\\ {}^1f_1 = {}^1_2R\,{}^2f_2 + {}^1F_1,\quad {}^1n_1 = {}^1P_{C_1}\times{}^1F_1 + {}^1_2R\,{}^2n_2 + {}^1P_2\times{}^1_2R\,{}^2f_2,\quad \tau_1 = n_{1,z}`,
             html: R`${FVNOTE}
             ${ls([R`\(P\times F\)에서 \(P = (l, 0, 0)\)이면 \(z\) 성분은 \(l\cdot F_y\) 하나 → 토크 = 링크 길이 × 링크에 수직인 힘 성분`, R`\(\tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y\)로 쓰면 계산이 짧음 (과제 4-2A 정답의 형태)`, R`손끝에 외력이 있으면 \({}^2f_3\)를 넣음 (\(f_3\)는 손끝이 환경에 가하는 힘)`])}`
-          },
+          }, ne2(q, [1, 0.5], [0.5, 0.2], p), p, { q, k: 0.03, kt: 8 }),
           {
             t: '닫힌 식 (슬라이드 22 예제의 결과)',
             tex: R`\begin{aligned}\tau_1 &= m_2l_2^2(\ddot\theta_1+\ddot\theta_2) + m_2l_1l_2c_2(2\ddot\theta_1+\ddot\theta_2) + (m_1+m_2)l_1^2\ddot\theta_1 - m_2l_1l_2s_2\dot\theta_2^2 - 2m_2l_1l_2s_2\dot\theta_1\dot\theta_2 + m_2l_2gc_{12} + (m_1+m_2)l_1gc_1\\ \tau_2 &= m_2l_1l_2c_2\ddot\theta_1 + m_2l_1l_2s_2\dot\theta_1^2 + m_2l_2gc_{12} + m_2l_2^2(\ddot\theta_1+\ddot\theta_2)\end{aligned}`,
@@ -262,12 +263,12 @@
               tex: R`\det{}^0J = l_1l_2s_2 = 2s_2,\qquad \dot\theta_2(t) = \tfrac{\pi}{32}t(4-t) \ge 0\ \Rightarrow\ \tfrac{\pi}{3}\le\theta_2\le\tfrac{2\pi}{3}\ \Rightarrow\ \det J \ge \sqrt3 > 0`,
               html: R`<p>\(\theta_2\)가 단조 증가하므로 양 끝값만 보면 됩니다. \(s_2\)가 0이 되는 \(0, \pi\)를 지나지 않으므로 특이점이 없고, \(\theta_2 = \pi/2\)인 \(t = 2\)에서 \(\det J\)가 최대(=2)입니다.</p>`
             },
-            {
+            WT({
               t: '(E) 외력 + 자기 무게를 버티는 토크',
               do(S) { arm(S, s2.q, P4, { f3: true }); FV(S, ne2(s2.q, [0, 0], [0, 0], P4, [1, 1, 0]), P4, { show: ['w', 'ext', 'tau'], k: 0.03, ke: 0.6, kt: 10 }); },
               tex: R`{}^3J = \begin{bmatrix}l_1s_2 & 0\\ l_1c_2+l_2 & l_2\end{bmatrix} = \begin{bmatrix}1&0\\2&2\end{bmatrix},\ \ \tau_F = {}^3J^T\,{}^3F = ${cv(tF, 0)},\ \ G = ${cv(G, 2)},\ \ \tau = \tau_F + G = ${cv([tF[0] + G[0], tF[1] + G[1]], 2)}\ \text{N·m}`,
               html: R`${ls([R`힘이 {3}에서 주어졌으므로 \({}^3J\)를 씀 (프레임 맞추기)`, R`\(\tau_2 < 0\): 링크 2가 \(3\pi/4\) 방향(왼쪽 위)으로 기울어 있어 중력이 반시계 반대 방향으로 끌어내림 → 시계 방향 토크로는 부족하고 반대로 잡아야 함`, R`정답 풀이도 외력 부분과 중력 부분을 더해 \((9.94, -11.87)\) N·m`])}`
-            }
+            }, ne2(s2.q, [0, 0], [0, 0], P4, [1, 1, 0]), P4, { q: s2.q, k: 0.03, ke: 0.6, kt: 10 })
           ]
         };
       }
@@ -320,12 +321,12 @@
               tex: R`{}^1\dot v_{C_1} = ${cv(r.vc1, 3)},\quad {}^2\dot v_{C_2} = ${cv(r.vc2, 3)},\qquad {}^1F_1 = ${cv(r.F1, 3)},\quad {}^2F_2 = ${cv(r.F2, 3)}\ \text{N}`,
               html: R`<p>화살표는 각 질량의 가속도(중력 트릭 포함)입니다. 링크 1의 질량은 거의 위쪽(중력을 버티는 방향)으로, 링크 2의 질량은 링크 2 방향으로 크게 가속됩니다.</p>`
             },
-            {
+            WT({
               t: '(C) 안쪽 반복과 해석',
               do(S) { arm(S, q, P4); FV(S, r, P4, { k: 0.025, kt: 6 }); },
               tex: R`\tau_2 = l_2F_{2,y} = 2(${f(r.F2[1], 3)}) = ${f(r.tau[1], 2)},\quad {}^1f_1 = ${cv(r.f1, 3)},\quad \tau_1 = ${f(r.tau[0], 2)}\ \text{N·m}\\ \text{검산: } \tau_1 = \underbrace{${f(mv2.Ma[0], 3)}}_{\ddot\theta} + \underbrace{${f(mv2.V[0], 3)}}_{\dot\theta^2} + \underbrace{${f(mv2.G[0], 3)}}_{g},\quad \tau_2 = ${f(mv2.Ma[1], 3)} + ${f(mv2.V[1], 3)} + (${f(mv2.G[1], 3)})`,
               html: R`<p>\(\tau_1\)의 대부분은 중력입니다. 링크 1이 거의 수평(\(c_1 \approx 0.91\))이라 두 질량의 지렛대가 길기 때문입니다. 링크 2는 거의 수직(\(c_{12} \approx -0.01\))이라 중력 토크가 거의 없습니다.</p>`
-            }
+            }, r, P4, { q, k: 0.025, kt: 6 })
           ]
         };
       }
@@ -365,12 +366,12 @@
             tex: R`{}^2\dot v_2 = R_Z(\theta_2)^T\,{}^1\dot v_{C_1} = ${cv(r.vd2, 3)},\quad {}^2\dot v_{C_2} = \begin{bmatrix}-l_2(\dot\theta_1+\dot\theta_2)^2\\ l_2(\ddot\theta_1+\ddot\theta_2)\\ 0\end{bmatrix} + {}^2\dot v_2 = ${cv(r.vc2, 3)},\quad {}^2F_2 = ${cv(r.F2, 3)}`,
             html: R`<p>\({}^2\omega_2 = (0, 0, ${f(P.w1 + P.w2, 2)})\), \({}^2\dot\omega_2 = (0, 0, ${f(P.a1 + P.a2, 2)})\).</p>`
           },
-          {
+          WT({
             t: '③ 안쪽: τ₂, ¹f₁, τ₁',
             do(S) { arm(S, q, p); FV(S, r, p, { k: 0.025, kt: 8 }); },
             tex: R`\tau_2 = l_2F_{2,y} = ${f(r.tau[1], 3)},\quad {}^1_2R\,{}^2f_2 = ${cv(r.Rf2, 3)},\quad \tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y = ${f(r.tau[0], 3)}\ \text{N·m}`,
             html: R`<p>점질량이고 외력이 없으므로 \({}^2f_2 = {}^2F_2\)입니다.</p>${FVNOTE}`
-          },
+          }, r, p, { q, k: 0.025, kt: 8 }),
           {
             t: '④ 닫힌 식으로 검산하고 해석하기',
             tex: R`\tau = \underbrace{${cv(c.Ma, 3)}}_{\ddot\theta\ \text{항}} + \underbrace{${cv(c.V, 3)}}_{\dot\theta\ \text{항}} + \underbrace{${cv(c.G, 3)}}_{g\ \text{항}} = ${cv(c.tau, 3)}`,
@@ -420,12 +421,12 @@
               tex: R`{}^1\dot v_{C_1} = ${cv(r.vc1, 3)},\quad {}^2\omega_2 = \begin{bmatrix}0\\0\\ \dot\theta_1+\dot\theta_2\end{bmatrix} = 0,\ \ {}^2\dot\omega_2 = 0,\quad {}^2\dot v_{C_2} = {}^2\dot v_2 = R_Z(\theta_2)^T\,{}^1\dot v_{C_1} = ${cv(r.vc2, 3)}`,
               html: R`<p>\(\dot\theta_1 + \dot\theta_2 = 0\)이라 링크 2의 각속도·각가속도가 0입니다(a에서 본 평행 이동). 그래서 \({}^2\dot v_{C_2}\)에는 링크 2 자신의 접선·구심 항이 없고, 링크 1 끝에서 물려받은 가속도(\({}^2\dot v_2\))만 남습니다.</p>`
             },
-            {
+            WT({
               t: '(c) 안쪽 반복',
               do(S) { arm(S, q, p); FV(S, r, p, { k: 0.025, kt: 8 }); },
               tex: R`{}^2F_2 = m_2\,{}^2\dot v_{C_2} = ${cv(r.F2, 3)},\ \ \tau_2 = l_2F_{2,y} = ${f(r.tau[1], 3)},\qquad {}^1F_1 = ${cv(r.F1, 3)},\ \ \tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y = ${f(r.tau[0], 3)}\ \text{N·m}`,
               html: R`${FVNOTE}<p>링크 2는 수직이라 중력 토크가 0인데도 \(\tau_2 \ne 0\)입니다. 링크 1이 질량 \(m_2\)를 옆으로 가속시키므로, 링크 2를 세운 채로 유지하려면 관절 2가 그만큼 버텨야 합니다.</p>`
-            },
+            }, r, p, { q, k: 0.025, kt: 8 }),
             {
               t: '(d) 무엇이 지배하나, 시간을 줄이면',
               do(S) { arm(S, q, p); FV(S, r, p, { show: ['w', 'F', 'tau'], k: 0.025, kt: 8 }); },
@@ -519,18 +520,18 @@
               tex: R`m_1' = 2 + 0.5 = 2.5,\ \ m_2' = 1 + 1.5 = 2.5\ \text{kg};\qquad \theta_1 = \tfrac{3\pi}{8}t^2 - \tfrac{\pi}{8}t^3:\ \ t = 0:\ (0,\ 0,\ ${f(s0.qdd[0], 4)}),\ \ t = 1:\ (${f(s1.q[0], 4)},\ ${f(s1.qd[0], 4)},\ 0)`,
               html: R`<p>괄호는 \((\theta_1, \dot\theta_1, \ddot\theta_1)\)입니다. 관절 2가 고정이라 \(\dot\theta_2 = \ddot\theta_2 = 0\). 출발 순간 가속도 최대, 가운데 시점 속도 최대(K1).</p>`
             },
-            {
+            WT({
               t: '(b) 출발 순간: 중력 + 가속',
               do(S) { arm(S, s0.q, p); FV(S, ne2(s0.q, s0.qd, s0.qdd, p), p, { k: 0.01, kt: 3 }); },
               tex: R`\tau_1 = \underbrace{\left[(m_1'+m_2')l_1^2 + m_2'l_2^2 + 2m_2'l_1l_2c_2\right]\ddot\theta_1}_{= ${f(r0.Ma[0], 2)}} + \underbrace{m_2'l_2gc_{12} + (m_1'+m_2')l_1gc_1}_{= ${f(r0.G[0], 2)}} = ${f(r0.tau[0], 2)}\ \text{N·m},\qquad \tau_2 = ${f(r0.Ma[1], 2)} + ${f(r0.G[1], 2)} = ${f(r0.tau[1], 2)}`,
               html: R`<p>\(c_2 = 0\), \(c_{12} = \cos(\pi/2) = 0\): 링크 2가 수직이라 링크 2 질량은 관절 2에 중력 토크를 주지 않지만, 관절 1에서는 수평으로 \(l_1\) 떨어져 있어 \(m_2'l_1g\)를 줍니다. 출발 순간은 속도가 0이라 원심·코리올리 항이 없습니다.</p>`
-            },
-            {
+            }, ne2(s0.q, s0.qd, s0.qdd, p), p, { q: s0.q, k: 0.01, kt: 3 }),
+            WT({
               t: '(c) 고정된 관절 2에 생기는 원심 토크',
               do(S) { arm(S, s1.q, p); FV(S, ne2(s1.q, s1.qd, s1.qdd, p), p, { k: 0.012, kt: 4 }); },
               tex: R`\tau_2(1) = \underbrace{m_2'l_1l_2s_2\dot\theta_1^2}_{\text{원심} = ${f(r1.V[1], 3)}} + \underbrace{m_2'l_2gc_{12}}_{\text{중력} = ${f(r1.G[1], 3)}} = ${f(r1.tau[1], 3)}\ \text{N·m}`,
               html: R`<p>관절 1이 돌면 끝의 질량은 관절 1을 중심으로 원운동하므로 바깥으로 당겨집니다(원심력). 링크 2가 링크 1에 수직(\(s_2 = 1\))이라 그 힘이 관절 2를 돌리려 하고, 잠겨 있는 관절 2(브레이크·모터)가 이를 버텨야 합니다. 속도의 제곱에 비례합니다.</p>`
-            },
+            }, ne2(s1.q, s1.qd, s1.qdd, p), p, { q: s1.q, k: 0.012, kt: 4 }),
             {
               t: '(d) 모터 판정과 설계 개선',
               tex: R`\text{정지 유지 } (t = 0) = ${f(r0.G[0], 2)} < 55,\quad \text{최대 } \tau_1(0) = ${f(r0.tau[0], 2)} < 80\ \ \checkmark\qquad t_f = 1\text{ s}:\ \tau_1(0) = ${f(rFast.Ma[0], 2)} + ${f(rFast.G[0], 2)} = ${f(rFast.tau[0], 2)} > 80\ \ \times`,

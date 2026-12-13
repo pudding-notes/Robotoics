@@ -512,7 +512,7 @@
     box.hidden = false;
     const L = st.live;
     const drag = L.drag && Object.keys(L.drag).length;
-    box.innerHTML = `<div class="lv-head"><b>직접 바꿔 보기</b><span>${drag ? '슬라이더를 움직이거나 3D 화면에서 링크를 잡고 끌어 보세요' : '슬라이더를 움직여 보세요'}</span><button class="btn sm" id="lvReset">기본값</button></div>`;
+    box.innerHTML = `<div class="lv-head"><b>직접 바꿔 보기</b><span>${L.hint || (drag ? '슬라이더를 움직이거나 3D 화면에서 링크를 잡고 끌어 보세요' : '슬라이더를 움직여 보세요')}</span><button class="btn sm" id="lvReset">기본값</button></div>`;
     (L.params || []).forEach(q => {
       const row = document.createElement('div'); row.className = 'lv-row';
       row.innerHTML = `<label for="lv_${q.id}">${q.label}</label><input type="range" id="lv_${q.id}" min="${q.min}" max="${q.max}" step="${q.step || 1}" value="${st._p[q.id]}"><input type="number" class="num" id="lvn_${q.id}" min="${q.min}" max="${q.max}" step="${q.step || 1}" value="${st._p[q.id]}"><span class="u">${q.unit || ''}</span>`;

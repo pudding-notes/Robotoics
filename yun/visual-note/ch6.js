@@ -256,7 +256,129 @@
       [0, 1].forEach(i => { const t = r.tau[i], ang = clamp(t * kt, -330, 330); if (Math.abs(ang) < 2) return; arc(S, 'ftq' + i, { f: 'J' + (i + 1), c: [0, 0, 0.02], n: Z, u: X, ang, r: [0.34, 0.27][i] * (o.rs || 1), col: 'j' + (i + 1), label: `τ${'₁₂'[i]} = ${f(t, 2)} N·m` }); });
     }
   }
-  window.DYNVIZ = { ne2, forceViz };
+  /* ---------- term-by-term view: every term of the inward iteration drawn where it acts ----------
+     L = 2: ²f₂ = ²F₂ + ²f₃, τ₂ = l₂F₂ᵧ + l₂f₃ᵧ      L = 1: ¹f₁ = ¹F₁ + ¹₂R²f₂, τ₁ = l₁F₁ᵧ + τ₂ + l₁(¹₂R²f₂)ᵧ
+     o.q (rad) is needed to split F into m·a and the weight share; o.k, o.kt, o.ke, o.rs, o.c2 as in forceViz */
+  const FVIDS = { vecs: ['fw1', 'fw2', 'fF1', 'fF2', 'ff1', 'ff2', 'fext'], arcs: ['ftq0', 'ftq1'] };
+  const gShare = (p, L, q) => { const g = p.g == null ? 9.81 : p.g, a = L === 1 ? q[0] : q[0] + q[1]; return scl(Rzv(-a, [0, g, 0]), L === 1 ? p.m1 : p.m2); };
+  function termViz(S, r, p, L, o) {
+    o = o || {};
+    FVIDS.vecs.forEach(id => delete S.vecs[id]); FVIDS.arcs.forEach(id => delete S.arcs[id]);
+    const kt = o.kt || 8, g = p.g == null ? 9.81 : p.g, Fr = S.frames, f3 = r.f3 || [0, 0, 0];
+    // one link at a time: scale so the largest force of that link is about 0.55 long
+    const fmax = Math.max(...(L === 2 ? [r.F2, r.f2] : [r.F1, r.Rf2, r.f1]).map(norm), (L === 2 ? p.m2 : p.m1) * g);
+    const k = 0.55 * (p.vs || 1) / fmax;
+    const P = id => p3(Fr[id].T), W = (fid, v) => mv3(R3(Fr[fid].T), v);
+    const j1 = P('F1'), j2 = P('F2'), tip = P(o.c2 || 'F3'), up = [0, 0, g];
+    const ar = (id, at, v, opt, kk) => { kk = kk || k; if (norm(v) * kk < 0.03) return null; const e = add(at, scl(v, kk)); vec(S, id, at, e, Object.assign({ w: 1 }, opt)); return e; };
+    const big = L === 2 ? Math.max(Math.abs(r.tau[1]), Math.abs(p.l2 * r.F2[1])) : Math.max(Math.abs(r.tau[0]), Math.abs(p.l1 * r.F1[1]), Math.abs(p.l1 * r.Rf2[1]), Math.abs(r.n2[2]));
+    const ks = Math.min(kt, 300 / Math.max(big, 1e-6));
+    const tqa = (id, J, val, r0, col, label) => { const ang = clamp(val * ks, -330, 330); if (Math.abs(ang) < 2) return; arc(S, id, { f: J, c: [0, 0, 0.02], n: Z, u: X, ang, r: r0 * (o.rs || 1), col, label }); };
+    if (L === 2) {
+      ln(S, 'tvP', j2, tip, { c: 'ink', label: '²P<sub>C₂</sub> (지렛대 l₂)', lo: [0, 0, -0.14] });
+      const Fw = W('F2', r.F2), mg = scl(up, p.m2), e1 = ar('tvma', tip, sub(Fw, mg), { c: 'acc', w: 0.7, label: 'm₂a', lt: 0.5, lo: [-0.22, 0, 0] });
+      ar('tvmg', e1 || tip, mg, { c: 'mute', w: 0.7, label: 'm₂g 몫', lt: 0.5, lo: [-0.26, 0, 0] });
+      ar('tvF', tip, Fw, { c: 'j2', w: 1.25, label: '²F₂ (C₂에 작용)', lt: 1.1 });
+      ar('tvFy', tip, W('F2', [0, r.F2[1], 0]), { c: 'j2', w: 0.55, label: 'F₂ᵧ', lt: 0.6, lo: [0.14, 0, 0] });
+      if (norm(f3) > 1e-6) ar('tvf3', tip, W('F2', f3), { c: 'k', label: '²f₃ (손끝이 미는 힘)', lt: 1.08 }, o.ke);
+      ar('tvf', j2, W('F2', r.f2), { c: 'warn', w: 1.1, label: '²f₂ (링크 1 → 링크 2)', lt: 1.1 });
+      const a = p.l2 * r.F2[1], b = p.l2 * f3[1];
+      if (Math.abs(b) > 1e-6) { tqa('tvA', 'J2', a, 0.18, 'j2', 'l₂F₂ᵧ'); tqa('tvB', 'J2', b, 0.27, 'k', 'l₂f₃ᵧ'); }
+      tqa('tvT', 'J2', r.tau[1], 0.38, 'warn', `τ₂ = ${f(r.tau[1], 2)} N·m`);
+    } else if (L === 1) {
+      ln(S, 'tvP', j1, j2, { c: 'ink', label: '¹P<sub>C₁</sub> = ¹P₂ (지렛대 l₁)', lo: [0, 0, -0.14] });
+      const Fw = W('F1', r.F1), mg = scl(up, p.m1), e1 = ar('tvma', j2, sub(Fw, mg), { c: 'acc', w: 0.7, label: 'm₁a', lt: 0.5, lo: [-0.22, 0, 0] });
+      ar('tvmg', e1 || j2, mg, { c: 'mute', w: 0.7, label: 'm₁g 몫', lt: 0.5, lo: [-0.26, 0, 0] });
+      const eF = ar('tvF', j2, Fw, { c: 'j1', w: 1.25, label: '¹F₁ (C₁에 작용)', lt: 1.1 });
+      const Rw = W('F1', r.Rf2);
+      ar('tvR', j2, Rw, { c: 'j2', w: 1, label: '¹₂R²f₂', lt: 1.1, lo: [0.2, 0, 0] });
+      if (eF) { const e = add(eF, scl(Rw, k)); ln(S, 'tvR2', eF, e, { c: 'j2' }); ln(S, 'tvS', j2, e, { c: 'warn' }); }
+      ar('tvf', j1, W('F1', r.f1), { c: 'warn', w: 1.1, label: '¹f₁ (베이스 → 링크 1)', lt: 1.1 });
+      const a = p.l1 * r.F1[1], b = p.l1 * r.Rf2[1], c2 = r.n2[2];
+      tqa('tvA', 'J1', a, 0.18, 'j1', 'l₁F₁ᵧ');
+      tqa('tvB', 'J1', b, 0.27, 'j2', 'l₁(Rf₂)ᵧ');
+      tqa('tvC', 'J1', c2, 0.36, 'acc', 'τ₂');
+      tqa('tvT', 'J1', r.tau[0], 0.5, 'warn', `τ₁ = ${f(r.tau[0], 2)} N·m`);
+    }
+  }
+  const c2v = (v, n) => R`(${f(v[0], n)},\ ${f(v[1], n)})`;
+  function termTex(r, p, L, o) {
+    const n = 2, f3 = r.f3 || [0, 0, 0];
+    if (L === 2) {
+      const mg = gShare(p, 2, o.q), ma = sub(r.F2, mg), ext = norm(f3) > 1e-6;
+      return R`\begin{aligned}{}^2F_2 &= m_2\,{}^2\dot v_{C_2} = \underbrace{m_2\,{}^2a_{C_2}}_{\text{실제 가속}} + \underbrace{m_2\,{}^2_0R\,g\hat Y_0}_{\text{무게 몫}}\\ &= ${c2v(ma, n)} + ${c2v(mg, n)} = ${c2v(r.F2, n)}\\
+      {}^2f_2 &= {}^2F_2 + {}^2f_3 = ${c2v(r.F2, n)} + ${c2v(f3, n)} = ${c2v(r.f2, n)}\\
+      \tau_2 &= n_{2,z} = \underbrace{N_{2,z}}_{0} + \underbrace{l_2F_{2,y}}_{({}^2P_{C_2}\times{}^2F_2)_z}${ext ? R` + \underbrace{l_2f_{3,y}}_{({}^2P_3\times{}^2f_3)_z}` : ''}\\ &= ${f(p.l2, 2)}(${f(r.F2[1], n)})${ext ? R` + ${f(p.l2, 2)}(${f(f3[1], n)})` : ''} = ${f(r.tau[1], n)}\ \text{N·m}\end{aligned}`;
+    }
+    const mg = gShare(p, 1, o.q), ma = sub(r.F1, mg);
+    return R`\begin{aligned}{}^1F_1 &= \underbrace{m_1\,{}^1a_{C_1}}_{\text{실제 가속}} + \underbrace{m_1\,{}^1_0R\,g\hat Y_0}_{\text{무게 몫}}\\ &= ${c2v(ma, n)} + ${c2v(mg, n)} = ${c2v(r.F1, n)}\\
+    {}^1_2R\,{}^2f_2 &= R_Z(\theta_2)\,${c2v(r.f2, n)} = ${c2v(r.Rf2, n)}\\
+    {}^1f_1 &= {}^1F_1 + {}^1_2R\,{}^2f_2 = ${c2v(r.F1, n)} + ${c2v(r.Rf2, n)} = ${c2v(r.f1, n)}\\
+    \tau_1 &= n_{1,z} = \underbrace{N_{1,z}}_{0} + \underbrace{l_1F_{1,y}}_{({}^1P_{C_1}\times{}^1F_1)_z} + \underbrace{n_{2,z}}_{({}^1_2R\,{}^2n_2)_z} + \underbrace{l_1({}^1_2R\,{}^2f_2)_y}_{({}^1P_2\times{}^1_2R\,{}^2f_2)_z}\\ &= ${f(p.l1 * r.F1[1], n)} + (${f(r.n2[2], n)}) + (${f(p.l1 * r.Rf2[1], n)}) = ${f(r.tau[0], n)}\ \text{N·m}\end{aligned}`;
+  }
+  function termHtml(L, r) {
+    const ext = r && r.f3 && norm(r.f3) > 1e-6;
+    if (L === 2) return R`<p><b>링크 2만 떼어 놓고</b> 식의 각 항이 3D의 어느 화살표인지 봅니다. 위 식의 괄호는 {2} 기준 \((x, y)\) 성분입니다 (\(z\) = 0).</p>
+    ${ls([R`<b style="color:var(--j2)">²F₂ (분홍 굵은 화살표)</b>: 질량 중심 \(C_2\)에 작용합니다. 점질량이라 \(C_2\)는 링크 2 끝입니다.`,
+      R`\(F_2\)는 <b style="color:var(--acc)">실제 가속에 드는 힘 \(m_2a\)</b>와 <b style="color:var(--mute)">무게를 버티는 몫 \(m_2g\)</b>를 이어 붙인 합입니다. 중력 트릭(\({}^0\dot v_0 = g\hat Y_0\)) 때문에 무게 몫이 \(F\) 안에 들어 있습니다.`,
+      R`<b style="color:var(--warn)">²f₂ (빨강)</b>: 관절 2에서 링크 1이 링크 2에 가하는 힘입니다. 링크 2에 작용하는 힘은 이것${ext ? '과 손끝 반작용' : '뿐'}이므로 \(F_2\)를 만들어 내려면 \(f_2 = F_2${ext ? ' + f_3' : ''}\)이어야 합니다.`,
+      R`토크는 관절 2를 중심으로 지렛대 \({}^2P_{C_2}\) (검은 점선)에 \(F_2\)가 걸린 모멘트입니다. 링크 방향 성분은 관절을 지나 토크가 0이고, <b>수직 성분 \(F_{2,y}\)</b>(분홍 얇은 화살표)만 남아 \(\tau_2 = l_2F_{2,y}\)${ext ? R` (+ 손끝 외력의 \(l_2f_{3,y}\))` : ''}입니다.`,
+      R`점질량이라 \(I_{C_2} = 0\) → \(N_2 = 0\) (회전 관성 모멘트 항 없음).`])}`;
+    return R`<p><b>링크 1만 떼어 놓고</b> 봅니다 (괄호는 {1} 기준 \((x, y)\) 성분). 링크 2에서 구한 \(f_2, n_2\)가 여기서 "넘겨줘야 할 힘·모멘트"로 들어옵니다.</p>
+    ${ls([R`<b style="color:var(--j1)">¹F₁ (청록 굵은 화살표)</b>: 질량 중심 \(C_1\)(링크 1 끝)에 작용. 링크 2와 같이 <b style="color:var(--acc)">\(m_1a\)</b> + <b style="color:var(--mute)">\(m_1g\) 몫</b>입니다.`,
+      R`<b style="color:var(--j2)">¹₂R ²f₂ (분홍)</b>: 관절 2에서 링크 1이 링크 2를 받쳐 주는 힘. 링크 2에서 구한 \(f_2\)를 {1} 축으로 돌린 것입니다. 점질량이 관절 2 위에 있어 \(C_1\)과 같은 점에서 출발합니다.`,
+      R`두 힘을 꼬리-머리로 이으면(점선) 합이 됩니다. 그 합이 관절 1에서 베이스가 링크 1에 가해야 하는 <b style="color:var(--warn)">¹f₁ (빨강)</b>입니다.`,
+      R`관절 1의 토크(호)는 네 조각의 합: 청록 \(l_1F_{1,y}\) (자기 질량), 분홍 \(l_1({}^1_2R\,{}^2f_2)_y\) (링크 2를 받치는 힘의 지렛대), 파랑 \(n_{2,z} = \tau_2\) (관절 2에서 넘어온 모멘트), \(N_1 = 0\). 빨간 호가 최종 \(\tau_1\)입니다.`])}`;
+  }
+  function termCard(r, p, L) {
+    const t = v => `(${f(v[0], 2)}, ${f(v[1], 2)})`;
+    if (L === 2) return vcard('링크 2의 항 (N, N·m)', [{ s: 'F₂ @C₂', v: t(r.F2) }, { s: 'f₂ @관절 2', v: t(r.f2) }, { s: 'l₂F₂ᵧ', v: f(p.l2 * r.F2[1], 2) }, { s: 'τ₂', v: f(r.tau[1], 2), on: true }]);
+    return vcard('링크 1의 항 (N, N·m)', [{ s: 'F₁ @C₁', v: t(r.F1) }, { s: '¹₂R²f₂ @관절 2', v: t(r.Rf2) }, { s: 'f₁ @관절 1', v: t(r.f1) }, { s: 'l₁F₁ᵧ', v: f(p.l1 * r.F1[1], 2) }, { s: 'τ₂ 전달', v: f(r.n2[2], 2) }, { s: 'l₁(Rf₂)ᵧ', v: f(p.l1 * r.Rf2[1], 2) }, { s: 'τ₁', v: f(r.tau[0], 2), on: true }]);
+  }
+  /* adds term-by-term buttons to a step that already draws the whole arm with forceViz; o.q (rad) required */
+  function withTerms(st, r, p, o) {
+    const T0 = st.tex, H0 = st.html, V0 = st.vpInfo, ev = x => typeof x === 'function' ? x() : x;
+    const LB = [[0, '전체 보기'], [2, '② 링크 2 항별로'], [1, '① 링크 1 항별로']];
+    st.live = {
+      params: [],
+      hint: '버튼을 눌러 링크마다 각 항이 어디에 작용하는지 나눠 보세요 (안쪽 반복은 링크 2 → 링크 1 순서)',
+      apply(S, P) { if (P.L) termViz(S, r, p, P.L, o); },
+      tex: P => P.L ? termTex(r, p, P.L, o) : T0,
+      html: P => P.L ? termHtml(P.L, r) : (ev(H0) || ''),
+      vpInfo: P => P.L ? termCard(r, p, P.L) : ev(V0),
+      custom(el, P, refresh) {
+        el.innerHTML = '';
+        const w = document.createElement('div'); w.className = 'tv-btns';
+        LB.forEach(([v, txt]) => { const b = document.createElement('button'); b.className = 'btn sm' + ((P.L || 0) === v ? ' on' : ''); b.textContent = txt; b.onclick = () => { P.L = v; [...w.children].forEach((x, i) => x.classList.toggle('on', LB[i][0] === v)); refresh(); }; w.appendChild(b); });
+        el.appendChild(w);
+      },
+      reset(P) { P.L = 0; }
+    };
+    return st;
+  }
+
+  /* generic free-body diagram of one link: centre of mass C_i in the middle, all six loads where they act */
+  function genFBD(S, mode) {
+    wipe(S);
+    const T = mul(base, rz(25)), Lk = 1.6, C = [0.7, 0, 0];
+    fr(S, 'Li', T, { label: 'i', size: 0.4 });
+    fr(S, 'Li1', mul(T, tr(Lk, 0, 0)), { label: 'i+1', size: 0.4 });
+    body(S, 'lk', 'Li', 'box', [Lk, 0.16, 0.16], [Lk / 2, 0, 0], { c: 'body', op: 0.4 });
+    pt(S, 'C', app(T, C), 'C<sub>i</sub> (질량 중심)', { c: 'pt' });
+    const at = p => ({ f: 'Li', p });
+    ln(S, 'lPc', at([0, 0, 0]), at(C), { c: 'ink', label: 'ⁱP<sub>Cᵢ</sub>', lo: [0, 0, -0.16] });
+    const fi = [0.3, 0.75, 0], fn = [0.15, -0.35, 0], Fi = add(fi, fn);
+    vec(S, 'gF', at(C), at(add(C, Fi)), { c: 'acc', w: 1.3, label: 'ⁱF<sub>i</sub> = m<sub>i</sub> v̇<sub>Cᵢ</sub>', lt: 1.1 });
+    arc(S, 'gN', { f: 'Li', c: [C[0], 0, 0.03], n: Z, u: X, ang: 100, r: 0.2, col: 'acc', label: 'ⁱN<sub>i</sub> = I ω̇ + ω×Iω' });
+    if (mode === 'F') return;
+    ln(S, 'lP1', at(C), at([Lk, 0, 0]), { c: 'ink', label: 'ⁱP<sub>i+1</sub> − ⁱP<sub>Cᵢ</sub>', lo: [0, 0, -0.16] });
+    vec(S, 'gfi', at([0, 0, 0]), at(fi), { c: 'warn', w: 1.1, label: 'ⁱf<sub>i</sub> (링크 i−1이 가함)', lt: 1.1 });
+    vec(S, 'gfn', at([Lk, 0, 0]), at(add([Lk, 0, 0], fn)), { c: 'j2', w: 1.1, label: '−ⁱf<sub>i+1</sub> (링크 i+1의 반작용)', lt: 1.15 });
+    arc(S, 'gni', { f: 'Li', c: [0, 0, 0.03], n: Z, u: X, ang: 120, r: 0.3, col: 'warn', label: 'ⁱn<sub>i</sub>' });
+    arc(S, 'gnn', { f: 'Li1', c: [0, 0, 0.03], n: Z, u: X, ang: -80, r: 0.25, col: 'j2', label: '−ⁱn<sub>i+1</sub>' });
+  }
+
+  window.DYNVIZ = { ne2, forceViz, termViz, withTerms };
 
   /* ================= 6.3 Newton–Euler ================= */
   sec({
@@ -270,16 +392,20 @@
         steps: [
           {
             t: '링크 하나의 자유물체도',
-            do(S) { wipe(S); arm2(S, q); forceViz(S, ne2(q.map(x => x * D), [0, 0], [0, 0], P2), P2, { show: ['w', 'f', 'tau'], k: 0.025, kt: 6 }); },
+            do(S) { genFBD(S); },
             tex: R`{}^iF_i = {}^if_i - {}^i_{i+1}R\,{}^{i+1}f_{i+1},\qquad {}^iN_i = {}^in_i - {}^in_{i+1} + (-{}^iP_{C_i})\times{}^if_i - ({}^iP_{i+1} - {}^iP_{C_i})\times{}^if_{i+1}`,
             html: R`<p>Ch4 4.6절의 정역학과 같은 그림이지만, 이제 합력·합모멘트가 0이 아닙니다.</p>
-            <p class="note">3D: 정지 자세에서 각 질량의 무게(회색), 링크를 받쳐 주는 관절 힘 \(f_i\)(빨강), 관절 토크 \(\tau_i\)(호)를 표시했습니다.</p>
+            <p class="note">3D: 링크 \(i\) 하나를 떼어 낸 자유물체도입니다. 각 힘을 실제로 작용하는 점에 그렸습니다.</p>
+            <ul class="ls"><li><b style="color:var(--acc)">\(F_i\), \(N_i\) (파랑)</b>: 질량 중심 \(C_i\)</li><li><b style="color:var(--warn)">\(f_i\), \(n_i\) (빨강)</b>: 관절 \(i\) ({i} 원점)</li><li><b style="color:var(--j2)">\(-f_{i+1}\), \(-n_{i+1}\) (분홍)</b>: 관절 \(i+1\) ({i+1} 원점). 링크 \(i\)가 다음 링크를 미는 힘의 반작용</li><li>검은 점선: 모멘트 식에 들어가는 지렛대 \({}^iP_{C_i}\), \({}^iP_{i+1} - {}^iP_{C_i}\)</li></ul>
+            <p>빨강과 분홍 두 힘의 합이 파랑 \(F_i\)입니다. 모멘트 식의 \((-P_{C_i})\times f_i\)는 "\(C_i\)에서 관절 \(i\)까지의 지렛대 × \(f_i\)"를 뜻합니다.</p>
             ${ls([R`\(F_i, N_i\): 링크 \(i\)의 질량 중심 \(C_i\)에 작용하는 <b>관성력·관성 모멘트</b> (링크를 가속시키는 데 쓰인 힘)`, R`\(f_i, n_i\): 링크 \(i-1\)이 링크 \(i\)에 가하는 힘·모멘트`, R`\({}^iP_{C_i}\): {i} 원점에서 질량 중심까지의 벡터`])}`
           },
           {
             t: '각 링크의 관성력: 뉴턴 + 오일러',
+            do(S) { genFBD(S, 'F'); },
             tex: R`{}^iF_i = m_i\,{}^i\dot v_{C_i},\qquad {}^iN_i = {}^{C_i}I_i\,{}^i\dot\omega_i + {}^i\omega_i\times{}^{C_i}I_i\,{}^i\omega_i`,
-            html: R`<p>그래서 힘을 구하려면 먼저 각 링크의 <b>각속도, 각가속도, 질량 중심의 선가속도</b>가 필요합니다.</p>`
+            html: R`<p>그래서 힘을 구하려면 먼저 각 링크의 <b>각속도, 각가속도, 질량 중심의 선가속도</b>가 필요합니다.</p>
+            <p class="note">3D: \(F_i\)와 \(N_i\)는 관절이 아니라 <b>질량 중심 \(C_i\)</b>에 작용합니다. 그래서 \(\dot v\)도 관절이 아닌 \(C_i\)의 가속도 \(\dot v_{C_i}\)를 씁니다.</p>`
           },
           {
             t: '바깥쪽 반복: 속도·가속도 전파 (베이스 → 끝)',
@@ -288,14 +414,14 @@
             html: R`<p>6.2절의 가속도 식(회전 관절이라 ②, ③ 없음)을 링크마다 적용합니다. 그다음 \(F_i = m\dot v_C\), \(N_i = I\dot\omega + \omega\times I\omega\)를 계산합니다.</p>
             <p class="note"><b>중력 처리 요령</b>: 베이스가 위로 \(g\)만큼 가속한다고 놓으면(\({}^0\dot v_0 = -{}^0g\), 빨간 화살표) 모든 링크에 중력이 자동으로 들어갑니다. 엘리베이터가 위로 가속할 때 무거워지는 것과 같은 원리입니다.</p>`
           },
-          {
+          withTerms({
             t: '안쪽 반복: 힘·토크 전파 (끝 → 베이스)',
             do(S) { wipe(S); arm2(S, q); forceViz(S, ne2(q.map(x => x * D), [0.8, -0.6], [1.5, 1], P2), P2, { k: 0.025, kt: 6 }); },
             tex: R`{}^if_i = {}^i_{i+1}R\,{}^{i+1}f_{i+1} + {}^iF_i,\qquad {}^in_i = {}^iN_i + {}^i_{i+1}R\,{}^{i+1}n_{i+1} + {}^iP_{C_i}\times{}^iF_i + {}^iP_{i+1}\times{}^i_{i+1}R\,{}^{i+1}f_{i+1},\qquad \tau_i = {}^in_i^{\,T}\,{}^i\hat Z_i`,
             html: R`<p>Ch4 정역학 전파 식에 관성력 \(F_i\)와 관성 모멘트 \(N_i\) 항이 더해진 모양입니다.</p>
             <p class="note">3D: 움직이는 중(\(\dot\Theta = (0.8, -0.6)\), \(\ddot\Theta = (1.5, 1)\))의 관성력 \(F_i\)(청록·분홍, 중력 포함), 관절 힘 \(f_i\)(빨강), 토크 \(\tau_i\)(호)입니다. \(F_i\)는 질량 위치에, \(f_i\)는 관절 위치에 작용합니다.</p>
             ${ls([R`바깥쪽 반복(베이스→끝): 운동 계산`, R`안쪽 반복(끝→베이스): 힘 계산`, R`정지(\(\dot\Theta = \ddot\Theta = 0\))이면 \(F_i = N_i = 0\)이 되어 Ch4의 정역학으로 돌아감`])}`
-          }
+          }, ne2(q.map(x => x * D), [0.8, -0.6], [1.5, 1], P2), P2, { q: q.map(x => x * D), k: 0.025, kt: 6 })
         ]
       };
     }
