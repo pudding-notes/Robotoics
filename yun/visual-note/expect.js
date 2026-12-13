@@ -596,7 +596,7 @@
             },
             {
               t: '(b) 짐을 들면',
-              do(S) { scene(S, 1); },
+              do(S) { scene(S, 1); arc(S, 'tq', { f: 'J', c: [0, 0, 0.14], n: Z, u: X, ang: Itot * al * 40, r: 0.26, col: 'warn', label: `τ = ${f(Itot * al, 2)} N·m` }); },
               tex: R`I_{tot} = \frac{mL^2}{3} + m_pL^2 = ${f(Ie, 3)} + ${f(Ip, 3)} = ${f(Itot, 3)}\ \text{kg·m}^2,\qquad \tau = I_{tot}\ddot\theta = ${f(Itot, 3)}\times5 = ${f(Itot * al, 2)}\ \text{N·m}`,
               html: R`<p>짐(1 kg)이 막대(2 kg)보다 가볍지만 끝에 있어서 관성은 막대보다 더 큽니다. 짐이 끝에 있을수록 로봇이 같은 속도로 가속하기 어려워집니다.</p>`
             },
@@ -615,7 +615,7 @@
   {
     const m1 = 2, m2 = 1, l1 = 1, l2 = 0.8, g = 9.81, base = rx(90);
     const MVG = (q, qd) => { const c2 = c(q[1]), s2 = s(q[1]), c1 = c(q[0]), c12 = c(q[0] + q[1]); return { M: [[(m1 + m2) * l1 * l1 + m2 * l2 * l2 + 2 * m2 * l1 * l2 * c2, m2 * l2 * l2 + m2 * l1 * l2 * c2], [m2 * l2 * l2 + m2 * l1 * l2 * c2, m2 * l2 * l2]], V: [-m2 * l1 * l2 * s2 * qd[1] ** 2 - 2 * m2 * l1 * l2 * s2 * qd[0] * qd[1], m2 * l1 * l2 * s2 * qd[0] ** 2], G: [m2 * l2 * g * c12 + (m1 + m2) * l1 * g * c1, m2 * l2 * g * c12] }; };
-    const q = [0, 90], qd = [1, 0], r1 = MVG(q, qd);
+    const q = [0, 90], qd = [1, 0], r1 = MVG(q, qd), PI2 = Math.PI / 2;
     sec({
       id: 'e-ch6-2', group: 'practice', ref: '강의 6 · 2링크 M·V·G', title: '예상 14 · 2링크 팔: 원심력과 중력 항 읽기',
       view: { pos: [0.6, -5.4, 1.2], target: [0.6, 0, 0.5] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
@@ -642,14 +642,14 @@
             },
             {
               t: '(b) τ₂는 원심력을 붙잡는 토크',
-              do(S) { scene(S, 1); },
+              do(S) { scene(S, 1); window.DYNVIZ.forceViz(S, window.DYNVIZ.ne2([0, PI2], qd, [0, 0], { m1, m2, l1, l2, g }), { m1, m2, l1, l2, g }, { show: ['tau'], c2: 'Tp', kt: 30 }); },
               tex: R`\tau_2 = m_2l_1l_2s_2\dot\theta_1^2 = 1\cdot1\cdot0.8\cdot1\cdot1^2 = 0.8\ \text{N·m}\qquad(\dot\theta_1 \times 2\ \Rightarrow\ \tau_2 \times 4)`,
               html: R`<p>관절 1이 돌면 질량 \(m_2\)는 관절 1을 중심으로 원운동을 하므로 바깥쪽(관절 1에서 멀어지는 방향)으로 당겨집니다. 링크 2가 세로로 서 있으면 이 힘이 관절 2를 축으로 링크 2를 쓰러뜨리려 하고, 관절 2 모터가 이를 붙잡아야 합니다(빨간 화살표).</p>
               <p>원심력은 속도의 <b>제곱</b>에 비례하므로 \(\dot\theta_1\)이 2배면 4배가 됩니다. 빠른 로봇에서 \(V\) 항을 무시할 수 없는 이유입니다.</p>`
             },
             {
               t: '(c) 항의 이름과 중력이 큰 이유',
-              do(S) { scene(S, 2); },
+              do(S) { scene(S, 1); window.DYNVIZ.forceViz(S, window.DYNVIZ.ne2([0, PI2], qd, [0, 0], { m1, m2, l1, l2, g }), { m1, m2, l1, l2, g }, { show: ['w', 'f', 'tau'], c2: 'Tp', k: 0.02, kt: 6 }); },
               tex: R`\underbrace{\dot\theta_i^2}_{\text{원심력}}\qquad \underbrace{\dot\theta_1\dot\theta_2}_{\text{코리올리}}\qquad G_1 = (m_1+m_2)l_1g = 29.43\ \text{N·m}`,
               html: R`${ls([R`\(\dot\theta_i^2\) 항(같은 관절 속도의 제곱): 원심력`, R`\(\dot\theta_1\dot\theta_2\) 항(서로 다른 관절 속도의 곱): 코리올리 힘. 6.2절의 \(2\Omega\times v\)에서 옴`, R`\(G_1\): 링크 1이 수평이라 두 질량 모두 관절 1에서 \(l_1\)만큼 수평으로 떨어져 있어 중력의 지렛대 팔이 최대. 느린 동작에서는 토크의 대부분이 중력을 버티는 데 쓰임`])}`
             }

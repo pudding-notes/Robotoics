@@ -67,6 +67,8 @@
   const avec = (S, id, fid, v, k, o) => { if (Math.hypot(...v) * k < 0.03) return; vec(S, id, { f: fid, p: O }, { f: fid, p: sc(v, k) }, o); };
   const tq = (S, id, fid, tau, k, o) => { const ang = Math.max(-330, Math.min(330, tau * k)); if (Math.abs(ang) < 2) return; arc(S, id, Object.assign({ f: fid, c: [0, 0, 0.02], n: Z, u: X, ang, r: 0.3 }, o)); };
 
+  const FV = (S, r, p, o) => window.DYNVIZ.forceViz(S, r, p, o);
+  const FVNOTE = R`<p class="note">3D: 관성력 \(F_i\)(청록·분홍, 중력 포함)는 질량 위치에, 관절 힘 \(f_i\)(빨강)는 관절 위치에 작용하고, 호는 관절 토크 \(\tau_i\)입니다.</p>`;
   const sections = [];
   const sec = o => sections.push(o);
   const V2 = { pos: [0.6, -6.2, 1.4], target: [0.4, 0, 0.9] };
@@ -197,8 +199,10 @@
         steps: [
           {
             t: '끝에서 베이스로: f, n, τ',
+            do(S) { arm(S, q, p); FV(S, ne2(q, [1, 0.5], [0.5, 0.2], p), p, { k: 0.03, kt: 8 }); },
             tex: R`{}^2f_2 = {}^2F_2 + {}^2f_3,\quad {}^2n_2 = {}^2P_{C_2}\times{}^2F_2 + {}^2P_3\times{}^2f_3,\quad \tau_2 = n_{2,z} = l_2F_{2,y}\ (f_3 = 0)\\ {}^1f_1 = {}^1_2R\,{}^2f_2 + {}^1F_1,\quad {}^1n_1 = {}^1P_{C_1}\times{}^1F_1 + {}^1_2R\,{}^2n_2 + {}^1P_2\times{}^1_2R\,{}^2f_2,\quad \tau_1 = n_{1,z}`,
-            html: R`${ls([R`\(P\times F\)에서 \(P = (l, 0, 0)\)이면 \(z\) 성분은 \(l\cdot F_y\) 하나 → 토크 = 링크 길이 × 링크에 수직인 힘 성분`, R`\(\tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y\)로 쓰면 계산이 짧음 (과제 4-2A 정답의 형태)`, R`손끝에 외력이 있으면 \({}^2f_3\)를 넣음 (\(f_3\)는 손끝이 환경에 가하는 힘)`])}`
+            html: R`${FVNOTE}
+            ${ls([R`\(P\times F\)에서 \(P = (l, 0, 0)\)이면 \(z\) 성분은 \(l\cdot F_y\) 하나 → 토크 = 링크 길이 × 링크에 수직인 힘 성분`, R`\(\tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y\)로 쓰면 계산이 짧음 (과제 4-2A 정답의 형태)`, R`손끝에 외력이 있으면 \({}^2f_3\)를 넣음 (\(f_3\)는 손끝이 환경에 가하는 힘)`])}`
           },
           {
             t: '닫힌 식 (슬라이드 22 예제의 결과)',
@@ -207,6 +211,7 @@
           },
           {
             t: '결과를 말로 해석하기',
+            do(S) { arm(S, q, p, { g: true }); FV(S, ne2(q, [1, 0.5], [0.5, 0.2], p), p, { show: ['w', 'F', 'tau'], k: 0.03, kt: 8 }); },
             tex: R`\tau = \underbrace{(\ddot\theta\text{ 항})}_{\text{가속}} + \underbrace{(\dot\theta^2,\ \dot\theta_1\dot\theta_2\text{ 항})}_{\text{원심·코리올리}} + \underbrace{(g\text{ 항})}_{\text{중력}}`,
             html: R`<p>"의미를 묻는" 문항에서 쓸 수 있는 관점입니다.</p>
             ${ls([R`어느 항이 가장 큰가? 느린 동작·수평 자세면 중력, 출발·정지 순간이면 가속 항, 빠른 회전이면 원심 항`, R`그 관절이 멈춰 있어도 토크가 필요한 이유: 다른 관절이 만든 원심력·가속을 붙잡아야 함 (\(\tau_2\)의 \(m_2l_1l_2s_2\dot\theta_1^2\))`, R`시간을 바꾸면: \(t_f\)가 절반 → 가속·원심 항 4배, 중력 항 그대로`, R`자세를 바꾸면: \(c_1, c_{12}\)가 0이 되는 자세(링크가 수직)에서 중력 토크 0`])}`
@@ -259,7 +264,7 @@
             },
             {
               t: '(E) 외력 + 자기 무게를 버티는 토크',
-              do(S) { arm(S, s2.q, P4, { f3: true }); vec(S, 'F', { f: 'F3', p: O }, { f: 'F3', p: [0.4, 0.4, 0] }, { c: 'warn', label: '³F', w: 1.1 }); tq(S, 't1', 'J1', tF[0] + G[0], 12, { col: 'j1', label: 'τ₁' }); tq(S, 't2', 'J2', tF[1] + G[1], 12, { col: 'j2', label: 'τ₂', r: 0.26 }); },
+              do(S) { arm(S, s2.q, P4, { f3: true }); FV(S, ne2(s2.q, [0, 0], [0, 0], P4, [1, 1, 0]), P4, { show: ['w', 'ext', 'tau'], k: 0.03, ke: 0.6, kt: 10 }); },
               tex: R`{}^3J = \begin{bmatrix}l_1s_2 & 0\\ l_1c_2+l_2 & l_2\end{bmatrix} = \begin{bmatrix}1&0\\2&2\end{bmatrix},\ \ \tau_F = {}^3J^T\,{}^3F = ${cv(tF, 0)},\ \ G = ${cv(G, 2)},\ \ \tau = \tau_F + G = ${cv([tF[0] + G[0], tF[1] + G[1]], 2)}\ \text{N·m}`,
               html: R`${ls([R`힘이 {3}에서 주어졌으므로 \({}^3J\)를 씀 (프레임 맞추기)`, R`\(\tau_2 < 0\): 링크 2가 \(3\pi/4\) 방향(왼쪽 위)으로 기울어 있어 중력이 반시계 반대 방향으로 끌어내림 → 시계 방향 토크로는 부족하고 반대로 잡아야 함`, R`정답 풀이도 외력 부분과 중력 부분을 더해 \((9.94, -11.87)\) N·m`])}`
             }
@@ -299,7 +304,7 @@
             },
             {
               t: '(B) 모터·짐이 붙은 정지 자세',
-              do(S) { arm(S, qB, P4, { g: true }); },
+              do(S) { arm(S, qB, P4); FV(S, ne2(qB, [0, 0], [0, 0], PB), PB, { show: ['w', 'f', 'tau'], k: 0.012, kt: 2.5 }); },
               tex: R`m_1' = 2 + 0.5 = 2.5,\ \ m_2' = 1 + 2 = 3:\quad \tau_2 = m_2'l_2gc_{12} = ${f(GB[1], 2)},\quad \tau_1 = m_2'l_2gc_{12} + (m_1'+m_2')l_1gc_1 = ${f(GB[0], 2)}\ \text{N·m}`,
               html: R`${ls([R`관절 1 모터는 회전축 위에 있어 관절 1에 지렛대가 없음 → 토크에 기여 없음`, R`관절 2 모터는 링크 1 끝 = \(m_1\)과 같은 점 → \(m_1\)에 더함`, R`엔드이펙터는 링크 2 끝 = \(m_2\)와 같은 점 → \(m_2\)에 더함`, R`정지 상태라 \(\tau = G\)만 남음. "연속 토크"는 이 값을 계속 내야 한다는 뜻 (모터 선정 기준)`])}`
             },
@@ -317,7 +322,7 @@
             },
             {
               t: '(C) 안쪽 반복과 해석',
-              do(S) { arm(S, q, P4, { g: true }); tq(S, 't1', 'J1', r.tau[0], 8, { col: 'j1', label: 'τ₁' }); tq(S, 't2', 'J2', r.tau[1], 8, { col: 'j2', label: 'τ₂', r: 0.26 }); },
+              do(S) { arm(S, q, P4); FV(S, r, P4, { k: 0.025, kt: 6 }); },
               tex: R`\tau_2 = l_2F_{2,y} = 2(${f(r.F2[1], 3)}) = ${f(r.tau[1], 2)},\quad {}^1f_1 = ${cv(r.f1, 3)},\quad \tau_1 = ${f(r.tau[0], 2)}\ \text{N·m}\\ \text{검산: } \tau_1 = \underbrace{${f(mv2.Ma[0], 3)}}_{\ddot\theta} + \underbrace{${f(mv2.V[0], 3)}}_{\dot\theta^2} + \underbrace{${f(mv2.G[0], 3)}}_{g},\quad \tau_2 = ${f(mv2.Ma[1], 3)} + ${f(mv2.V[1], 3)} + (${f(mv2.G[1], 3)})`,
               html: R`<p>\(\tau_1\)의 대부분은 중력입니다. 링크 1이 거의 수평(\(c_1 \approx 0.91\))이라 두 질량의 지렛대가 길기 때문입니다. 링크 2는 거의 수직(\(c_{12} \approx -0.01\))이라 중력 토크가 거의 없습니다.</p>`
             }
@@ -362,9 +367,9 @@
           },
           {
             t: '③ 안쪽: τ₂, ¹f₁, τ₁',
-            do(S) { arm(S, q, p, { g: true }); tq(S, 't1', 'J1', r.tau[0], 10, { col: 'j1', label: 'τ₁' }); tq(S, 't2', 'J2', r.tau[1], 10, { col: 'j2', label: 'τ₂', r: 0.26 }); },
+            do(S) { arm(S, q, p); FV(S, r, p, { k: 0.025, kt: 8 }); },
             tex: R`\tau_2 = l_2F_{2,y} = ${f(r.tau[1], 3)},\quad {}^1_2R\,{}^2f_2 = ${cv(r.Rf2, 3)},\quad \tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y = ${f(r.tau[0], 3)}\ \text{N·m}`,
-            html: R`<p>점질량이고 외력이 없으므로 \({}^2f_2 = {}^2F_2\)입니다.</p>`
+            html: R`<p>점질량이고 외력이 없으므로 \({}^2f_2 = {}^2F_2\)입니다.</p>${FVNOTE}`
           },
           {
             t: '④ 닫힌 식으로 검산하고 해석하기',
@@ -417,12 +422,13 @@
             },
             {
               t: '(c) 안쪽 반복',
-              do(S) { arm(S, q, p, { g: true }); tq(S, 't1', 'J1', r.tau[0], 8, { col: 'j1', label: 'τ₁' }); tq(S, 't2', 'J2', r.tau[1], 30, { col: 'j2', label: 'τ₂', r: 0.26 }); },
+              do(S) { arm(S, q, p); FV(S, r, p, { k: 0.025, kt: 8 }); },
               tex: R`{}^2F_2 = m_2\,{}^2\dot v_{C_2} = ${cv(r.F2, 3)},\ \ \tau_2 = l_2F_{2,y} = ${f(r.tau[1], 3)},\qquad {}^1F_1 = ${cv(r.F1, 3)},\ \ \tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y = ${f(r.tau[0], 3)}\ \text{N·m}`,
-              html: R`<p>링크 2는 수직이라 중력 토크가 0인데도 \(\tau_2 \ne 0\)입니다. 링크 1이 질량 \(m_2\)를 옆으로 가속시키므로, 링크 2를 세운 채로 유지하려면 관절 2가 그만큼 버텨야 합니다.</p>`
+              html: R`${FVNOTE}<p>링크 2는 수직이라 중력 토크가 0인데도 \(\tau_2 \ne 0\)입니다. 링크 1이 질량 \(m_2\)를 옆으로 가속시키므로, 링크 2를 세운 채로 유지하려면 관절 2가 그만큼 버텨야 합니다.</p>`
             },
             {
               t: '(d) 무엇이 지배하나, 시간을 줄이면',
+              do(S) { arm(S, q, p); FV(S, r, p, { show: ['w', 'F', 'tau'], k: 0.025, kt: 8 }); },
               tex: R`\tau_1 = \underbrace{${f(c.Ma[0], 2)}}_{\ddot\theta} + \underbrace{${f(c.V[0], 2)}}_{\dot\theta} + \underbrace{${f(c.G[0], 2)}}_{g}\qquad t_f = 1\text{ s},\ t = 0.25:\ \ \tau_1 = ${f(cH.Ma[0], 2)} + ${f(cH.V[0], 2)} + ${f(cH.G[0], 2)} = ${f(cH.tau[0], 2)}`,
               html: R`${ls([R`이 순간 \(\tau_1\)의 대부분은 중력: 링크 1이 아직 낮아(\(\theta_1 \approx 14^\circ\)) 두 질량의 수평 지렛대가 김`, R`\(t_f\)를 절반으로 하면 같은 진행 시점에서 \(\dot\theta\)는 2배, \(\ddot\theta\)는 4배 → 가속 항과 속도 항이 모두 정확히 4배`, R`자세가 같으므로 중력 항은 그대로 → 빠른 작업일수록 동적 토크의 비중이 커져 모터를 더 크게 골라야 함`])}`
             }
@@ -473,9 +479,10 @@
             },
             {
               t: '(d) 같은 크기 힘, 전혀 다른 토크',
-              do(S) { arm(S, q, p, { f3: true }); vec(S, 'F', { f: 'F3', p: O }, { f: 'F3', p: [0.6, 0, 0] }, { c: 'warn', label: '(i) 팔 방향', w: 1.1 }); vec(S, 'F2', { f: 'F3', p: O }, { f: 'F3', p: [0, 0.6, 0] }, { c: 'k', label: '(ii) 수직', w: 1.1 }); },
+              do(S) { arm(S, q, p, { f3: true }); vec(S, 'F', { f: 'F3', p: O }, { f: 'F3', p: [0.6, 0, 0] }, { c: 'warn', label: '(i) 팔 방향', w: 1.1 }); FV(S, ne2(q, [0, 0], [0, 0], p, [0, 10, 0]), p, { show: ['w', 'ext', 'tau'], k: 0.03, ke: 0.06, kt: 5 }); },
               tex: R`{}^3J = \begin{bmatrix}l_1s_2 & 0\\ l_1c_2+l_2 & l_2\end{bmatrix} = \begin{bmatrix}0&0\\2&1\end{bmatrix},\ \ G = ${cv(G, 3)}:\quad \text{(i) } \tau = 0 + G = ${cv(G, 3)},\quad \text{(ii) } \tau = \begin{bmatrix}20\\10\end{bmatrix} + G = ${cv([G[0] + 20, G[1] + 10], 3)}\ \text{N·m}`,
-              html: R`${ls([R`(i) 팔 방향 힘은 힘의 작용선이 두 관절을 모두 지나 지렛대 팔이 0 → 외력 토크 0, 자기 무게만 버티면 됨`, R`(ii) 수직 힘은 지렛대 팔이 2 m, 1 m → 20, 10 N·m 추가`, R`(b)와 짝: <b>움직일 수 없는 방향 = 토크 없이 힘을 버티는 방향</b> (\(J\)의 첫 행이 0 ↔ \(J^T\)의 첫 열이 0)`])}`
+              html: R`<p class="note">3D: 빨간 화살표가 (i), 검은 화살표와 관절의 호가 (ii)의 손끝 힘과 필요한 토크입니다.</p>
+              ${ls([R`(i) 팔 방향 힘은 힘의 작용선이 두 관절을 모두 지나 지렛대 팔이 0 → 외력 토크 0, 자기 무게만 버티면 됨`, R`(ii) 수직 힘은 지렛대 팔이 2 m, 1 m → 20, 10 N·m 추가`, R`(b)와 짝: <b>움직일 수 없는 방향 = 토크 없이 힘을 버티는 방향</b> (\(J\)의 첫 행이 0 ↔ \(J^T\)의 첫 열이 0)`])}`
             }
           ]
         };
@@ -514,13 +521,13 @@
             },
             {
               t: '(b) 출발 순간: 중력 + 가속',
-              do(S) { arm(S, s0.q, p, { g: true }); tq(S, 't1', 'J1', r0.tau[0], 4, { col: 'j1', label: 'τ₁' }); },
+              do(S) { arm(S, s0.q, p); FV(S, ne2(s0.q, s0.qd, s0.qdd, p), p, { k: 0.01, kt: 3 }); },
               tex: R`\tau_1 = \underbrace{\left[(m_1'+m_2')l_1^2 + m_2'l_2^2 + 2m_2'l_1l_2c_2\right]\ddot\theta_1}_{= ${f(r0.Ma[0], 2)}} + \underbrace{m_2'l_2gc_{12} + (m_1'+m_2')l_1gc_1}_{= ${f(r0.G[0], 2)}} = ${f(r0.tau[0], 2)}\ \text{N·m},\qquad \tau_2 = ${f(r0.Ma[1], 2)} + ${f(r0.G[1], 2)} = ${f(r0.tau[1], 2)}`,
               html: R`<p>\(c_2 = 0\), \(c_{12} = \cos(\pi/2) = 0\): 링크 2가 수직이라 링크 2 질량은 관절 2에 중력 토크를 주지 않지만, 관절 1에서는 수평으로 \(l_1\) 떨어져 있어 \(m_2'l_1g\)를 줍니다. 출발 순간은 속도가 0이라 원심·코리올리 항이 없습니다.</p>`
             },
             {
               t: '(c) 고정된 관절 2에 생기는 원심 토크',
-              do(S) { arm(S, s1.q, p, { g: true }); tq(S, 't2', 'J2', r1.tau[1], 6, { col: 'j2', label: 'τ₂', r: 0.26 }); },
+              do(S) { arm(S, s1.q, p); FV(S, ne2(s1.q, s1.qd, s1.qdd, p), p, { k: 0.012, kt: 4 }); },
               tex: R`\tau_2(1) = \underbrace{m_2'l_1l_2s_2\dot\theta_1^2}_{\text{원심} = ${f(r1.V[1], 3)}} + \underbrace{m_2'l_2gc_{12}}_{\text{중력} = ${f(r1.G[1], 3)}} = ${f(r1.tau[1], 3)}\ \text{N·m}`,
               html: R`<p>관절 1이 돌면 끝의 질량은 관절 1을 중심으로 원운동하므로 바깥으로 당겨집니다(원심력). 링크 2가 링크 1에 수직(\(s_2 = 1\))이라 그 힘이 관절 2를 돌리려 하고, 잠겨 있는 관절 2(브레이크·모터)가 이를 버텨야 합니다. 속도의 제곱에 비례합니다.</p>`
             },
