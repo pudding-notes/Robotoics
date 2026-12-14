@@ -70,6 +70,30 @@
   const FV = (S, r, p, o) => window.DYNVIZ.forceViz(S, r, p, o);
   const WT = (st, r, p, o) => window.DYNVIZ.withTerms(st, r, p, o);
   const FVNOTE = R`<p class="note">3D: 관성력 \(F_i\)(청록·분홍, 중력 포함)는 질량 위치에, 관절 힘 \(f_i\)(빨강)는 관절 위치에 작용하고, 호는 관절 토크 \(\tau_i\)입니다.</p>`;
+
+  /* ---------- helpers for "general formula → substitution → result" solutions ---------- */
+  const pn = (x, n) => { const t = f(x, n == null ? 3 : n); return x < 0 ? `(${t})` : t; };
+  const v2 = (v, n) => R`(${f(v[0], n == null ? 3 : n)},\ ${f(v[1], n == null ? 3 : n)})`;
+  const AL = (...lines) => R`\begin{aligned}` + lines.flat().join(R`\\[2pt]`) + R`\end{aligned}`;
+  const HD = t => R`&\textbf{${t}}`;
+  const TX = {
+    cubic: R`&\theta(t) = a_0 + a_1t + a_2t^2 + a_3t^3,\quad a_0 = \theta_0,\ \ a_1 = 0,\ \ a_2 = \frac{3(\theta_f-\theta_0)}{t_f^2},\ \ a_3 = -\frac{2(\theta_f-\theta_0)}{t_f^3}`,
+    cubicD: R`&\dot\theta(t) = 2a_2t + 3a_3t^2,\qquad \ddot\theta(t) = 2a_2 + 6a_3t`,
+    out: [
+      R`&{}^{i+1}\omega_{i+1} = {}^{i+1}_iR\,{}^i\omega_i + \dot\theta_{i+1}\,{}^{i+1}\hat Z_{i+1}`,
+      R`&{}^{i+1}\dot\omega_{i+1} = {}^{i+1}_iR\,{}^i\dot\omega_i + {}^{i+1}_iR\,{}^i\omega_i\times\dot\theta_{i+1}\,{}^{i+1}\hat Z_{i+1} + \ddot\theta_{i+1}\,{}^{i+1}\hat Z_{i+1}`,
+      R`&{}^{i+1}\dot v_{i+1} = {}^{i+1}_iR\big({}^i\dot\omega_i\times{}^iP_{i+1} + {}^i\omega_i\times({}^i\omega_i\times{}^iP_{i+1}) + {}^i\dot v_i\big)`,
+      R`&{}^{i+1}\dot v_{C_{i+1}} = {}^{i+1}\dot\omega_{i+1}\times{}^{i+1}P_{C_{i+1}} + {}^{i+1}\omega_{i+1}\times({}^{i+1}\omega_{i+1}\times{}^{i+1}P_{C_{i+1}}) + {}^{i+1}\dot v_{i+1}`],
+    inw: [
+      R`&{}^iF_i = m_i\,{}^i\dot v_{C_i}`,
+      R`&{}^iN_i = {}^{C_i}I_i\,{}^i\dot\omega_i + {}^i\omega_i\times{}^{C_i}I_i\,{}^i\omega_i = 0\quad \text{(점질량은 관성 텐서가 0)}`,
+      R`&{}^if_i = {}^i_{i+1}R\,{}^{i+1}f_{i+1} + {}^iF_i`,
+      R`&{}^in_i = {}^iN_i + {}^i_{i+1}R\,{}^{i+1}n_{i+1} + {}^iP_{C_i}\times{}^iF_i + {}^iP_{i+1}\times{}^i_{i+1}R\,{}^{i+1}f_{i+1},\qquad \tau_i = {}^in_i^T\,{}^i\hat Z_i`],
+    mvg: m => [
+      R`&\tau = M(\Theta)\ddot\Theta + V(\Theta,\dot\Theta) + G(\Theta)`,
+      R`&M = \begin{bmatrix}(m_1${m}+m_2${m})l_1^2 + m_2${m}l_2^2 + 2m_2${m}l_1l_2c_2 & m_2${m}l_2^2 + m_2${m}l_1l_2c_2\\ m_2${m}l_2^2 + m_2${m}l_1l_2c_2 & m_2${m}l_2^2\end{bmatrix}`,
+      R`&V = \begin{bmatrix}-m_2${m}l_1l_2s_2\dot\theta_2^2 - 2m_2${m}l_1l_2s_2\dot\theta_1\dot\theta_2\\ m_2${m}l_1l_2s_2\dot\theta_1^2\end{bmatrix},\qquad G = \begin{bmatrix}m_2${m}l_2gc_{12} + (m_1${m}+m_2${m})l_1gc_1\\ m_2${m}l_2gc_{12}\end{bmatrix}`]
+  };
   const sections = [];
   const sec = o => sections.push(o);
   const V2 = { pos: [0.6, -6.2, 1.4], target: [0.4, 0, 0.9] };
@@ -390,6 +414,7 @@
     const p = { m1: 2, m2: 1, l1: 1, l2: 1 }, T = 2, ts = 0.5;
     const c1 = cubic(0, PI / 2, T), c2 = cubic(PI / 2, 0, T), A = c1.ev(ts), B = c2.ev(ts);
     const q = [A[0], B[0]], qd = [A[1], B[1]], qdd = [A[2], B[2]], r = ne2(q, qd, qdd, p), c = mvg(q, qd, qdd, p);
+    const s1 = Math.sin(q[0]), k1 = Math.cos(q[0]), s2 = Math.sin(q[1]), k2 = Math.cos(q[1]), k12 = Math.cos(q[0] + q[1]);
     const ch = cubic(0, PI / 2, 1).ev(0.25), chb = cubic(PI / 2, 0, 1).ev(0.25), cH = mvg([ch[0], chb[0]], [ch[1], chb[1]], [ch[2], chb[2]], p);
     sec({
       id: 'f-1', group: 'practice', ref: '실전 · Trajectory → Dynamics → τ(t*)', title: 'F1 · 들어 올리는 동안 모터가 내는 토크',
@@ -411,26 +436,66 @@
             {
               t: '(a) 궤적과 t = 0.5 s의 상태',
               do(S) { arm(S, q, p, { g: true }); },
-              tex: R`\theta_1 = \tfrac{3\pi}{8}t^2 - \tfrac{\pi}{8}t^3,\ \ \theta_2 = \tfrac{\pi}{2} - \tfrac{3\pi}{8}t^2 + \tfrac{\pi}{8}t^3\quad\Rightarrow\quad \Theta = (${f(q[0], 4)},\ ${f(q[1], 4)}),\ \dot\Theta = (${f(qd[0], 4)},\ ${f(qd[1], 4)}),\ \ddot\Theta = (${f(qdd[0], 4)},\ ${f(qdd[1], 4)})`,
+              tex: AL(HD('① 일반식: 정지 → 정지 3차 다항식'), TX.cubic, TX.cubicD,
+                HD('② 계수 구하기 (tf = 2)'),
+                R`&\text{관절 1: } \theta_0 = 0,\ \theta_f = \tfrac{\pi}{2}\ \Rightarrow\ a_2 = \frac{3(\pi/2 - 0)}{2^2} = \frac{3\pi}{8} = ${f(c1.a[2], 4)},\ \ a_3 = -\frac{2(\pi/2 - 0)}{2^3} = -\frac{\pi}{8} = ${f(c1.a[3], 4)}`,
+                R`&\text{관절 2: } \theta_0 = \tfrac{\pi}{2},\ \theta_f = 0\ \Rightarrow\ a_2 = \frac{3(0 - \pi/2)}{2^2} = -\frac{3\pi}{8} = ${f(c2.a[2], 4)},\ \ a_3 = -\frac{2(0 - \pi/2)}{2^3} = \frac{\pi}{8} = ${f(c2.a[3], 4)}`,
+                HD('③ t = 0.5 대입'),
+                R`&\theta_1 = \tfrac{3\pi}{8}(0.5)^2 - \tfrac{\pi}{8}(0.5)^3 = ${f(q[0], 4)},\quad \dot\theta_1 = 2\cdot\tfrac{3\pi}{8}(0.5) + 3\left(-\tfrac{\pi}{8}\right)(0.5)^2 = ${f(qd[0], 4)},\quad \ddot\theta_1 = 2\cdot\tfrac{3\pi}{8} + 6\left(-\tfrac{\pi}{8}\right)(0.5) = ${f(qdd[0], 4)}`,
+                R`&\theta_2 = \tfrac{\pi}{2} - \tfrac{3\pi}{8}(0.5)^2 + \tfrac{\pi}{8}(0.5)^3 = ${f(q[1], 4)},\quad \dot\theta_2 = 2\left(-\tfrac{3\pi}{8}\right)(0.5) + 3\cdot\tfrac{\pi}{8}(0.5)^2 = ${f(qd[1], 4)},\quad \ddot\theta_2 = 2\left(-\tfrac{3\pi}{8}\right) + 6\cdot\tfrac{\pi}{8}(0.5) = ${f(qdd[1], 4)}`,
+                HD('④ 합'), R`&\theta_1 + \theta_2 = \tfrac{\pi}{2} + \left(\tfrac{3\pi}{8} - \tfrac{3\pi}{8}\right)t^2 + \left(-\tfrac{\pi}{8} + \tfrac{\pi}{8}\right)t^3 = \tfrac{\pi}{2}\ \ (\text{모든 } t)`),
               html: R`<p>\(\Delta\theta_1 = +\pi/2\), \(\Delta\theta_2 = -\pi/2\)이고 시간이 같으므로 \(\theta_2(t) = \pi/2 - \theta_1(t)\), 즉 <b>\(\theta_1+\theta_2 = \pi/2\)로 항상 일정</b>합니다.</p>
               <p>의미: 링크 2의 절대 방향은 \(\theta_1+\theta_2\)이므로 링크 2는 계속 <b>수직으로 선 채</b> 회전 없이 평행 이동만 합니다(화면의 분홍 링크).</p>`
             },
             {
               t: '(b) 바깥쪽 반복',
               do(S) { arm(S, q, p, { g: true }); avec(S, 'a1', 'F2', r.vc1, 0.05, { c: 'j1', label: '¹v̇<sub>C1</sub>', w: 1 }); avec(S, 'a2', 'F3', r.vc2, 0.05, { c: 'j2', label: '²v̇<sub>C2</sub>', w: 1 }); },
-              tex: R`{}^1\dot v_{C_1} = ${cv(r.vc1, 3)},\quad {}^2\omega_2 = \begin{bmatrix}0\\0\\ \dot\theta_1+\dot\theta_2\end{bmatrix} = 0,\ \ {}^2\dot\omega_2 = 0,\quad {}^2\dot v_{C_2} = {}^2\dot v_2 = R_Z(\theta_2)^T\,{}^1\dot v_{C_1} = ${cv(r.vc2, 3)}`,
+              tex: AL(HD('① 일반식: 바깥쪽 반복 (회전 관절)'), TX.out,
+                HD('② 이 팔에 맞추기'),
+                R`&\text{평면 팔이라 } \omega,\ \dot\omega \text{는 } z \text{ 성분만},\quad {}^1P_2 = {}^1P_{C_1} = (l_1, 0, 0),\ \ {}^2P_{C_2} = (l_2, 0, 0),\quad \text{중력 트릭 } {}^0\dot v_0 = g\hat Y_0`,
+                R`&(0,0,\dot\omega)\times(l,0,0) = (0,\ l\dot\omega,\ 0),\qquad (0,0,\omega)\times\big((0,0,\omega)\times(l,0,0)\big) = (-l\omega^2,\ 0,\ 0)`,
+                HD('③ 링크 1'),
+                R`&{}^1\omega_1 = \dot\theta_1 = ${f(qd[0], 4)},\qquad {}^1\dot\omega_1 = \ddot\theta_1 = ${f(qdd[0], 4)}`,
+                R`&{}^1\dot v_1 = {}^1_0R\,(0,\ g,\ 0) = (g\,s_1,\ g\,c_1) = (9.81(${f(s1, 4)}),\ 9.81(${f(k1, 4)})) = ${v2(r.vd1)}`,
+                R`&{}^1\dot v_{C_1} = (-l_1\dot\theta_1^2 + g s_1,\ \ l_1\ddot\theta_1 + g c_1) = \big(-1(${f(qd[0], 4)})^2 + ${pn(r.vd1[0])},\ \ 1(${f(qdd[0], 4)}) + ${pn(r.vd1[1])}\big) = ${v2(r.vc1)}`,
+                HD('④ 링크 2'),
+                R`&{}^2\omega_2 = \dot\theta_1 + \dot\theta_2 = ${f(qd[0], 4)} + ${pn(qd[1], 4)} = 0,\qquad {}^2\dot\omega_2 = \ddot\theta_1 + \ddot\theta_2 = ${f(qdd[0], 4)} + ${pn(qdd[1], 4)} = 0`,
+                R`&{}^2\dot v_2 = {}^2_1R\big({}^1\dot\omega_1\times{}^1P_2 + {}^1\omega_1\times({}^1\omega_1\times{}^1P_2) + {}^1\dot v_1\big) = R_Z(\theta_2)^T\,{}^1\dot v_{C_1}\quad (\because {}^1P_2 = {}^1P_{C_1})`,
+                R`&\phantom{{}^2\dot v_2} = (c_2x + s_2y,\ -s_2x + c_2y) = \big(${f(k2, 4)}(${f(r.vc1[0])}) + ${f(s2, 4)}(${f(r.vc1[1])}),\ -${f(s2, 4)}(${f(r.vc1[0])}) + ${f(k2, 4)}(${f(r.vc1[1])})\big) = ${v2(r.vd2)}`,
+                R`&{}^2\dot v_{C_2} = 0\times{}^2P_{C_2} + 0\times(0\times{}^2P_{C_2}) + {}^2\dot v_2 = ${v2(r.vc2)}`),
               html: R`<p>\(\dot\theta_1 + \dot\theta_2 = 0\)이라 링크 2의 각속도·각가속도가 0입니다(a에서 본 평행 이동). 그래서 \({}^2\dot v_{C_2}\)에는 링크 2 자신의 접선·구심 항이 없고, 링크 1 끝에서 물려받은 가속도(\({}^2\dot v_2\))만 남습니다.</p>`
             },
             WT({
               t: '(c) 안쪽 반복',
               do(S) { arm(S, q, p); FV(S, r, p, { k: 0.025, kt: 8 }); },
-              tex: R`{}^2F_2 = m_2\,{}^2\dot v_{C_2} = ${cv(r.F2, 3)},\ \ \tau_2 = l_2F_{2,y} = ${f(r.tau[1], 3)},\qquad {}^1F_1 = ${cv(r.F1, 3)},\ \ \tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y = ${f(r.tau[0], 3)}\ \text{N·m}`,
+              tex: AL(HD('① 일반식: 안쪽 반복'), TX.inw,
+                R`&(l,0,0)\times(F_x,F_y,0) = (0,\ 0,\ lF_y)\ \ \Rightarrow\ \ \text{토크에는 링크에 수직인 성분 } F_y \text{만 들어감}`,
+                HD('② 링크 2 (손끝 외력 없음: ³f₃ = ³n₃ = 0)'),
+                R`&{}^2F_2 = m_2\,{}^2\dot v_{C_2} = 1\cdot${v2(r.vc2)} = ${v2(r.F2)}`,
+                R`&{}^2f_2 = {}^2_3R\cdot 0 + {}^2F_2 = ${v2(r.f2)}`,
+                R`&\tau_2 = \big(0 + 0 + {}^2P_{C_2}\times{}^2F_2 + {}^2P_3\times 0\big)_z = l_2F_{2,y} = 1(${f(r.F2[1])}) = ${f(r.tau[1])}\ \text{N·m}`,
+                HD('③ 링크 1'),
+                R`&{}^1F_1 = m_1\,{}^1\dot v_{C_1} = 2\cdot${v2(r.vc1)} = ${v2(r.F1)}`,
+                R`&{}^1_2R\,{}^2f_2 = (c_2f_{2,x} - s_2f_{2,y},\ s_2f_{2,x} + c_2f_{2,y}) = \big(${f(k2, 4)}(${f(r.f2[0])}) - ${f(s2, 4)}(${f(r.f2[1])}),\ ${f(s2, 4)}(${f(r.f2[0])}) + ${f(k2, 4)}(${f(r.f2[1])})\big) = ${v2(r.Rf2)}`,
+                R`&{}^1f_1 = {}^1_2R\,{}^2f_2 + {}^1F_1 = ${v2(r.Rf2)} + ${v2(r.F1)} = ${v2(r.f1)}`,
+                R`&\tau_1 = \big({}^1P_{C_1}\times{}^1F_1\big)_z + \big({}^1_2R\,{}^2n_2\big)_z + \big({}^1P_2\times{}^1_2R\,{}^2f_2\big)_z = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y`,
+                R`&\phantom{\tau_1} = 1(${f(r.F1[1])}) + ${pn(r.tau[1])} + 1(${f(r.Rf2[1])}) = ${f(r.tau[0])}\ \text{N·m}`),
               html: R`${FVNOTE}<p>링크 2는 수직이라 중력 토크가 0인데도 \(\tau_2 \ne 0\)입니다. 링크 1이 질량 \(m_2\)를 옆으로 가속시키므로, 링크 2를 세운 채로 유지하려면 관절 2가 그만큼 버텨야 합니다.</p>`
             }, r, p, { q, k: 0.025, kt: 8 }),
             {
               t: '(d) 무엇이 지배하나, 시간을 줄이면',
               do(S) { arm(S, q, p); FV(S, r, p, { show: ['w', 'F', 'tau'], k: 0.025, kt: 8 }); },
-              tex: R`\tau_1 = \underbrace{${f(c.Ma[0], 2)}}_{\ddot\theta} + \underbrace{${f(c.V[0], 2)}}_{\dot\theta} + \underbrace{${f(c.G[0], 2)}}_{g}\qquad t_f = 1\text{ s},\ t = 0.25:\ \ \tau_1 = ${f(cH.Ma[0], 2)} + ${f(cH.V[0], 2)} + ${f(cH.G[0], 2)} = ${f(cH.tau[0], 2)}`,
+              tex: AL(HD('① 일반식: 닫힌 꼴 (항을 나눠 보기 위해)'), TX.mvg(''),
+                HD('② t = 0.5 값 대입 (m₁ = 2, m₂ = 1, l₁ = l₂ = 1)'),
+                R`&c_1 = ${f(k1, 4)},\ \ c_2 = ${f(k2, 4)},\ \ s_2 = ${f(s2, 4)},\ \ c_{12} = \cos(\tfrac{\pi}{2}) = 0`,
+                R`&M_{11} = (2+1)(1)^2 + 1(1)^2 + 2(1)(1)(1)(${f(k2, 4)}) = ${f(c.M[0][0], 4)},\qquad M_{12} = 1(1)^2 + 1(1)(1)(${f(k2, 4)}) = ${f(c.M[0][1], 4)}`,
+                R`&(M\ddot\Theta)_1 = M_{11}\ddot\theta_1 + M_{12}\ddot\theta_2 = ${f(c.M[0][0], 4)}(${f(qdd[0], 4)}) + ${f(c.M[0][1], 4)}(${f(qdd[1], 4)}) = ${f(c.Ma[0])}`,
+                R`&V_1 = -(1)(1)(1)(${f(s2, 4)})(${f(qd[1], 4)})^2 - 2(1)(1)(1)(${f(s2, 4)})(${f(qd[0], 4)})(${f(qd[1], 4)}) = ${f(c.V[0])}`,
+                R`&G_1 = 1(1)(9.81)(0) + (2+1)(1)(9.81)(${f(k1, 4)}) = ${f(c.G[0])}`,
+                R`&\tau_1 = \underbrace{${f(c.Ma[0], 2)}}_{\ddot\theta} + \underbrace{${pn(c.V[0], 2)}}_{\dot\theta} + \underbrace{${f(c.G[0], 2)}}_{g} = ${f(c.tau[0], 2)}\ \text{N·m}`,
+                HD('③ tf = 1 s, 같은 진행 시점 t = 0.25 s'),
+                R`&a_2 \propto \tfrac{1}{t_f^2},\ a_3 \propto \tfrac{1}{t_f^3}\ \Rightarrow\ \dot\theta \times 2,\ \ \ddot\theta \times 4,\ \ \Theta \text{ 그대로}\ \Rightarrow\ M\ddot\Theta \times 4,\ \ V\ (\propto\dot\theta^2) \times 4,\ \ G \text{ 그대로}`,
+                R`&\tau_1 = 4(${f(c.Ma[0], 2)}) + 4(${f(c.V[0], 2)}) + ${f(c.G[0], 2)} = ${f(cH.Ma[0], 2)} + ${pn(cH.V[0], 2)} + ${f(cH.G[0], 2)} = ${f(cH.tau[0], 2)}\ \text{N·m}`),
               html: R`${ls([R`이 순간 \(\tau_1\)의 대부분은 중력: 링크 1이 아직 낮아(\(\theta_1 \approx 14^\circ\)) 두 질량의 수평 지렛대가 김`, R`\(t_f\)를 절반으로 하면 같은 진행 시점에서 \(\dot\theta\)는 2배, \(\ddot\theta\)는 4배 → 가속 항과 속도 항이 모두 정확히 4배`, R`자세가 같으므로 중력 항은 그대로 → 빠른 작업일수록 동적 토크의 비중이 커져 모터를 더 크게 골라야 함`])}`
             }
           ]
@@ -464,24 +529,49 @@
             {
               t: '(a) t = 1 s: 팔이 쭉 펴진다',
               do(S) { arm(S, q, p); },
-              tex: R`t = \tfrac{t_f}{2}:\ \ \Theta = \left(\tfrac{\pi}{3},\ 0\right),\quad \dot\Theta = \tfrac32\tfrac{\Delta\theta}{t_f} = \left(\tfrac{\pi}{4},\ \tfrac{\pi}{2}\right)\ \text{rad/s},\qquad \det J = l_1l_2\sin\theta_2 = 0`,
+              tex: AL(HD('① 일반식'), TX.cubic, TX.cubicD,
+                HD('② 가운데 시점 t = tf/2 대입 (Δ = θf − θ₀)'),
+                R`&\theta\!\left(\tfrac{t_f}{2}\right) = \theta_0 + \frac{3\Delta}{t_f^2}\cdot\frac{t_f^2}{4} - \frac{2\Delta}{t_f^3}\cdot\frac{t_f^3}{8} = \theta_0 + \frac{\Delta}{2},\qquad \dot\theta\!\left(\tfrac{t_f}{2}\right) = 2\frac{3\Delta}{t_f^2}\frac{t_f}{2} + 3\left(-\frac{2\Delta}{t_f^3}\right)\frac{t_f^2}{4} = \frac{3\Delta}{2t_f}`,
+                HD('③ 숫자 대입 (tf = 2)'),
+                R`&\text{관절 1: } \Delta = \tfrac{\pi}{2} - \tfrac{\pi}{6} = \tfrac{\pi}{3}:\ \ \theta_1 = \tfrac{\pi}{6} + \tfrac{\pi}{6} = \tfrac{\pi}{3},\ \ \dot\theta_1 = \frac{3(\pi/3)}{2\cdot 2} = \tfrac{\pi}{4} = ${f(qd[0], 4)}\ \text{rad/s}`,
+                R`&\text{관절 2: } \Delta = \tfrac{\pi}{3} - \left(-\tfrac{\pi}{3}\right) = \tfrac{2\pi}{3}:\ \ \theta_2 = -\tfrac{\pi}{3} + \tfrac{\pi}{3} = 0,\ \ \dot\theta_2 = \frac{3(2\pi/3)}{2\cdot 2} = \tfrac{\pi}{2} = ${f(qd[1], 4)}\ \text{rad/s}`,
+                HD('④ 특이점 판정'), R`&\det J = l_1l_2\sin\theta_2 = (1)(1)\sin 0 = 0`),
               html: R`<p>\(\theta_2\)가 \(-60^\circ\)에서 \(+60^\circ\)로 단조 증가하므로 가운데 시점에 반드시 \(0\)을 지납니다. 그 순간 두 링크가 일직선(쭉 편 자세, 작업공간 바깥 경계)입니다.</p>`
             },
             {
               t: '(b) 끝점 속도는 팔에 수직뿐',
               do(S) { arm(S, q, p); fr(S, 'G0', fromRp(R3(base), p3(S.frames.F3.T)), { hidden: true }); vec(S, 'v', { f: 'G0', p: O }, { f: 'G0', p: [v[0] * 0.35, v[1] * 0.35, 0] }, { c: 'pt', label: '⁰v', w: 1.2 }); },
-              tex: R`{}^0J = ${bm(Jm, 3)} = \begin{bmatrix}-2s_1 & -s_1\\ 2c_1 & c_1\end{bmatrix},\quad {}^0v = (2\dot\theta_1 + \dot\theta_2)\begin{bmatrix}-s_1\\ c_1\end{bmatrix} = ${cv(v, 3)}\ \text{m/s}`,
+              tex: AL(HD('① 일반식'),
+                R`&{}^0J = \begin{bmatrix}-l_1s_1 - l_2s_{12} & -l_2s_{12}\\ l_1c_1 + l_2c_{12} & l_2c_{12}\end{bmatrix},\qquad {}^0v = {}^0J\,\dot\Theta`,
+                HD('② 대입: θ₁ = π/3, θ₂ = 0 → s₁₂ = s₁, c₁₂ = c₁'),
+                R`&{}^0J = \begin{bmatrix}-1(${f(Math.sin(q[0]), 3)}) - 1(${f(Math.sin(q[0]), 3)}) & -1(${f(Math.sin(q[0]), 3)})\\ 1(${f(Math.cos(q[0]), 3)}) + 1(${f(Math.cos(q[0]), 3)}) & 1(${f(Math.cos(q[0]), 3)})\end{bmatrix} = ${bm(Jm, 3)}`,
+                R`&{}^0v = ${bm(Jm, 3)}\begin{bmatrix}${f(qd[0], 3)}\\ ${f(qd[1], 3)}\end{bmatrix} = \begin{bmatrix}${f(Jm[0][0], 3)}(${f(qd[0], 3)}) + ${pn(Jm[0][1], 3)}(${f(qd[1], 3)})\\ ${f(Jm[1][0], 3)}(${f(qd[0], 3)}) + ${f(Jm[1][1], 3)}(${f(qd[1], 3)})\end{bmatrix} = ${cv(v, 3)}\ \text{m/s}`,
+                HD('③ 팔 방향과 비교 (팔 방향 단위벡터 (c₁, s₁))'),
+                R`&{}^0v\cdot(c_1, s_1) = ${pn(v[0])}(${f(Math.cos(q[0]), 3)}) + ${f(v[1])}(${f(Math.sin(q[0]), 3)}) = 0,\qquad |{}^0v| = \sqrt{${pn(v[0])}^2 + ${f(v[1])}^2} = ${f(Math.hypot(...v), 3)}\ (= \pi)`,
+                R`&\text{두 열 모두 } (-s_1,\ c_1) \text{의 배수} \Rightarrow {}^0v = (2\dot\theta_1 + \dot\theta_2)(-s_1,\ c_1)`),
               html: R`<p>\(\theta_2 = 0\)이면 두 열이 모두 \((-s_1, c_1)\) 방향, 즉 <b>팔에 수직</b>으로 평행합니다. 관절 속도를 어떻게 섞어도 결과는 그 방향의 배수뿐이라 팔 방향 속도는 만들 수 없습니다(\(J\)의 열공간이 1차원).</p>`
             },
             {
               t: '(c) 관절 공간 궤적은 괜찮고, 직교 공간이면 문제',
-              tex: R`\text{관절 공간: } \Theta(t)\ \text{를 직접 줌}\ (J^{-1}\ \text{불필요}),\qquad \text{직교 공간: } \dot\Theta = J^{-1}v,\ \ J^{-1}\propto\frac{1}{l_1l_2s_2}\to\infty`,
+              tex: AL(HD('① 일반식: 역 자코비안'),
+                R`&\dot\Theta = J^{-1}v,\qquad J^{-1} = \frac{1}{\det J}\begin{bmatrix}l_2c_{12} & l_2s_{12}\\ -l_1c_1 - l_2c_{12} & -l_1s_1 - l_2s_{12}\end{bmatrix},\qquad \det J = l_1l_2s_2`,
+                HD('② 이 시점 대입'), R`&\det J = (1)(1)\sin 0 = 0\ \Rightarrow\ \frac{1}{\det J} \to \infty`,
+                HD('③ 비교'),
+                R`&\text{관절 공간: } \Theta(t) \text{를 직접 줌 } (J^{-1} \text{ 불필요}),\qquad \text{직교 공간: } \dot\Theta = J^{-1}v \to \infty`),
               html: R`${ls([R`이 궤적은 관절각을 시간 함수로 직접 정했으므로 특이 자세도 그냥 지나가는 한 자세일 뿐임`, R`끝점이 직선을 따라가도록 \(v\)를 주고 \(J^{-1}\)로 관절 속도를 구하면, 팔 방향 성분을 요구하는 순간 관절 속도가 무한대로 발산 → 모터 한계 초과`, R`그래서 Ch5에서 직교 공간 경로는 특이점 근처를 피하라고 함`])}`
             },
             {
               t: '(d) 같은 크기 힘, 전혀 다른 토크',
               do(S) { arm(S, q, p, { f3: true }); vec(S, 'F', { f: 'F3', p: O }, { f: 'F3', p: [0.6, 0, 0] }, { c: 'warn', label: '(i) 팔 방향', w: 1.1 }); FV(S, ne2(q, [0, 0], [0, 0], p, [0, 10, 0]), p, { show: ['w', 'ext', 'tau'], k: 0.03, ke: 0.06, kt: 5 }); },
-              tex: R`{}^3J = \begin{bmatrix}l_1s_2 & 0\\ l_1c_2+l_2 & l_2\end{bmatrix} = \begin{bmatrix}0&0\\2&1\end{bmatrix},\ \ G = ${cv(G, 3)}:\quad \text{(i) } \tau = 0 + G = ${cv(G, 3)},\quad \text{(ii) } \tau = \begin{bmatrix}20\\10\end{bmatrix} + G = ${cv([G[0] + 20, G[1] + 10], 3)}\ \text{N·m}`,
+              tex: AL(HD('① 일반식: 정지 상태 (Θ̇ = Θ̈ = 0)'),
+                R`&\tau = {}^3J^T\,{}^3F + G(\Theta),\qquad {}^3J = \begin{bmatrix}l_1s_2 & 0\\ l_1c_2 + l_2 & l_2\end{bmatrix},\qquad G = \begin{bmatrix}m_2l_2gc_{12} + (m_1+m_2)l_1gc_1\\ m_2l_2gc_{12}\end{bmatrix}`,
+                HD('② 대입: θ₁ = π/3, θ₂ = 0 → s₂ = 0, c₂ = 1, c₁ = c₁₂ = 0.5'),
+                R`&{}^3J = \begin{bmatrix}1(0) & 0\\ 1(1) + 1 & 1\end{bmatrix} = \begin{bmatrix}0&0\\2&1\end{bmatrix},\qquad {}^3J^T = \begin{bmatrix}0&2\\0&1\end{bmatrix}`,
+                R`&G = \begin{bmatrix}1(1)(9.81)(0.5) + (2+1)(1)(9.81)(0.5)\\ 1(1)(9.81)(0.5)\end{bmatrix} = ${cv(G, 3)}`,
+                HD('③ (i) ³F = (10, 0, 0): 팔 방향'),
+                R`&{}^3J^T\,{}^3F = \begin{bmatrix}0(10) + 2(0)\\ 0(10) + 1(0)\end{bmatrix} = \begin{bmatrix}0\\0\end{bmatrix}\ \Rightarrow\ \tau = \begin{bmatrix}0\\0\end{bmatrix} + G = ${cv(G, 3)}\ \text{N·m}`,
+                HD('④ (ii) ³F = (0, 10, 0): 팔에 수직'),
+                R`&{}^3J^T\,{}^3F = \begin{bmatrix}0(0) + 2(10)\\ 0(0) + 1(10)\end{bmatrix} = \begin{bmatrix}20\\10\end{bmatrix}\ \Rightarrow\ \tau = \begin{bmatrix}20 + ${f(G[0], 3)}\\ 10 + ${f(G[1], 3)}\end{bmatrix} = ${cv([G[0] + 20, G[1] + 10], 3)}\ \text{N·m}`),
               html: R`<p class="note">3D: 빨간 화살표가 (i), 검은 화살표와 관절의 호가 (ii)의 손끝 힘과 필요한 토크입니다.</p>
               ${ls([R`(i) 팔 방향 힘은 힘의 작용선이 두 관절을 모두 지나 지렛대 팔이 0 → 외력 토크 0, 자기 무게만 버티면 됨`, R`(ii) 수직 힘은 지렛대 팔이 2 m, 1 m → 20, 10 N·m 추가`, R`(b)와 짝: <b>움직일 수 없는 방향 = 토크 없이 힘을 버티는 방향</b> (\(J\)의 첫 행이 0 ↔ \(J^T\)의 첫 열이 0)`])}`
             }
@@ -517,24 +607,52 @@
             {
               t: '(a) 유효 질량과 궤적',
               do(S) { arm(S, s0.q, p, { g: true }); },
-              tex: R`m_1' = 2 + 0.5 = 2.5,\ \ m_2' = 1 + 1.5 = 2.5\ \text{kg};\qquad \theta_1 = \tfrac{3\pi}{8}t^2 - \tfrac{\pi}{8}t^3:\ \ t = 0:\ (0,\ 0,\ ${f(s0.qdd[0], 4)}),\ \ t = 1:\ (${f(s1.q[0], 4)},\ ${f(s1.qd[0], 4)},\ 0)`,
+              tex: AL(HD('① 유효 질량: 같은 점에 붙은 질량은 더한다'),
+                R`&m_1' = m_1 + m_{\text{motor}} = 2 + 0.5 = 2.5\ \text{kg (관절 2 위치)},\qquad m_2' = m_2 + m_{\text{part}} = 1 + 1.5 = 2.5\ \text{kg (손끝)}`,
+                HD('② 일반식: 3차 궤적'), TX.cubic, TX.cubicD,
+                HD('③ 관절 1 계수 (θ₀ = 0, θf = π/2, tf = 2)'),
+                R`&a_2 = \frac{3(\pi/2)}{2^2} = \frac{3\pi}{8} = ${f(c1.a[2], 4)},\qquad a_3 = -\frac{2(\pi/2)}{2^3} = -\frac{\pi}{8} = ${f(c1.a[3], 4)}`,
+                HD('④ 대입'),
+                R`&t = 0:\ \ \theta_1 = 0,\ \ \dot\theta_1 = 0,\ \ \ddot\theta_1 = 2\cdot\tfrac{3\pi}{8} = \tfrac{3\pi}{4} = ${f(s0.qdd[0], 4)}`,
+                R`&t = 1:\ \ \theta_1 = \tfrac{3\pi}{8}(1)^2 - \tfrac{\pi}{8}(1)^3 = \tfrac{\pi}{4} = ${f(s1.q[0], 4)},\ \ \dot\theta_1 = 2\cdot\tfrac{3\pi}{8}(1) + 3\left(-\tfrac{\pi}{8}\right)(1)^2 = \tfrac{3\pi}{8} = ${f(s1.qd[0], 4)},\ \ \ddot\theta_1 = 2\cdot\tfrac{3\pi}{8} + 6\left(-\tfrac{\pi}{8}\right)(1) = 0`,
+                R`&\text{관절 2 고정: } \theta_2 = \tfrac{\pi}{2},\ \ \dot\theta_2 = \ddot\theta_2 = 0`),
               html: R`<p>괄호는 \((\theta_1, \dot\theta_1, \ddot\theta_1)\)입니다. 관절 2가 고정이라 \(\dot\theta_2 = \ddot\theta_2 = 0\). 출발 순간 가속도 최대, 가운데 시점 속도 최대(K1).</p>`
             },
             WT({
               t: '(b) 출발 순간: 중력 + 가속',
               do(S) { arm(S, s0.q, p); FV(S, ne2(s0.q, s0.qd, s0.qdd, p), p, { k: 0.01, kt: 3 }); },
-              tex: R`\tau_1 = \underbrace{\left[(m_1'+m_2')l_1^2 + m_2'l_2^2 + 2m_2'l_1l_2c_2\right]\ddot\theta_1}_{= ${f(r0.Ma[0], 2)}} + \underbrace{m_2'l_2gc_{12} + (m_1'+m_2')l_1gc_1}_{= ${f(r0.G[0], 2)}} = ${f(r0.tau[0], 2)}\ \text{N·m},\qquad \tau_2 = ${f(r0.Ma[1], 2)} + ${f(r0.G[1], 2)} = ${f(r0.tau[1], 2)}`,
+              tex: AL(HD("① 일반식 (m → m′)"), TX.mvg("'"),
+                HD('② t = 0 값: θ₁ = 0, θ₂ = π/2'),
+                R`&c_1 = 1,\ \ c_2 = 0,\ \ s_2 = 1,\ \ c_{12} = \cos\tfrac{\pi}{2} = 0,\qquad \dot\Theta = 0 \Rightarrow V = 0,\qquad \ddot\Theta = (${f(s0.qdd[0], 4)},\ 0)`,
+                HD('③ 1행 (관절 1)'),
+                R`&\tau_1 = \big[(2.5+2.5)(1)^2 + 2.5(1)^2 + 2(2.5)(1)(1)(0)\big](${f(s0.qdd[0], 4)}) + \big[2.5(1)^2 + 2.5(1)(1)(0)\big](0) + 0 + 2.5(1)(9.81)(0) + (2.5+2.5)(1)(9.81)(1)`,
+                R`&\phantom{\tau_1} = 7.5(${f(s0.qdd[0], 4)}) + 49.05 = \underbrace{${f(r0.Ma[0], 2)}}_{\text{가속}} + \underbrace{${f(r0.G[0], 2)}}_{\text{중력}} = ${f(r0.tau[0], 2)}\ \text{N·m}`,
+                HD('④ 2행 (관절 2)'),
+                R`&\tau_2 = \big[2.5(1)^2 + 2.5(1)(1)(0)\big](${f(s0.qdd[0], 4)}) + 2.5(1)^2(0) + 2.5(1)(1)(1)(0)^2 + 2.5(1)(9.81)(0) = \underbrace{${f(r0.Ma[1], 2)}}_{\text{가속}} + \underbrace{${f(r0.G[1], 2)}}_{\text{중력}} = ${f(r0.tau[1], 2)}\ \text{N·m}`),
               html: R`<p>\(c_2 = 0\), \(c_{12} = \cos(\pi/2) = 0\): 링크 2가 수직이라 링크 2 질량은 관절 2에 중력 토크를 주지 않지만, 관절 1에서는 수평으로 \(l_1\) 떨어져 있어 \(m_2'l_1g\)를 줍니다. 출발 순간은 속도가 0이라 원심·코리올리 항이 없습니다.</p>`
             }, ne2(s0.q, s0.qd, s0.qdd, p), p, { q: s0.q, k: 0.01, kt: 3 }),
             WT({
               t: '(c) 고정된 관절 2에 생기는 원심 토크',
               do(S) { arm(S, s1.q, p); FV(S, ne2(s1.q, s1.qd, s1.qdd, p), p, { k: 0.012, kt: 4 }); },
-              tex: R`\tau_2(1) = \underbrace{m_2'l_1l_2s_2\dot\theta_1^2}_{\text{원심} = ${f(r1.V[1], 3)}} + \underbrace{m_2'l_2gc_{12}}_{\text{중력} = ${f(r1.G[1], 3)}} = ${f(r1.tau[1], 3)}\ \text{N·m}`,
+              tex: AL(HD("① 일반식: τ의 2행"),
+                R`&\tau_2 = (m_2'l_2^2 + m_2'l_1l_2c_2)\ddot\theta_1 + m_2'l_2^2\ddot\theta_2 + m_2'l_1l_2s_2\dot\theta_1^2 + m_2'l_2gc_{12}`,
+                HD('② t = 1 값: θ₁ = π/4, θ₂ = π/2'),
+                R`&c_2 = 0,\ \ s_2 = 1,\ \ c_{12} = \cos\tfrac{3\pi}{4} = ${f(Math.cos(s1.q[0] + s1.q[1]), 4)},\qquad \dot\theta_1 = ${f(s1.qd[0], 4)},\ \ \ddot\theta_1 = \ddot\theta_2 = 0`,
+                HD('③ 대입'),
+                R`&\tau_2 = \big[2.5(1)^2 + 0\big](0) + 2.5(1)^2(0) + 2.5(1)(1)(1)(${f(s1.qd[0], 4)})^2 + 2.5(1)(9.81)(${f(Math.cos(s1.q[0] + s1.q[1]), 4)})`,
+                R`&\phantom{\tau_2} = \underbrace{${f(r1.V[1], 3)}}_{\text{원심}} + \underbrace{${f(r1.G[1], 3)}}_{\text{중력}} = ${f(r1.tau[1], 3)}\ \text{N·m}`),
               html: R`<p>관절 1이 돌면 끝의 질량은 관절 1을 중심으로 원운동하므로 바깥으로 당겨집니다(원심력). 링크 2가 링크 1에 수직(\(s_2 = 1\))이라 그 힘이 관절 2를 돌리려 하고, 잠겨 있는 관절 2(브레이크·모터)가 이를 버텨야 합니다. 속도의 제곱에 비례합니다.</p>`
             }, ne2(s1.q, s1.qd, s1.qdd, p), p, { q: s1.q, k: 0.012, kt: 4 }),
             {
               t: '(d) 모터 판정과 설계 개선',
-              tex: R`\text{정지 유지 } (t = 0) = ${f(r0.G[0], 2)} < 55,\quad \text{최대 } \tau_1(0) = ${f(r0.tau[0], 2)} < 80\ \ \checkmark\qquad t_f = 1\text{ s}:\ \tau_1(0) = ${f(rFast.Ma[0], 2)} + ${f(rFast.G[0], 2)} = ${f(rFast.tau[0], 2)} > 80\ \ \times`,
+              tex: AL(HD('① 판정 기준'),
+                R`&\text{연속 정격} \ge \text{자세를 계속 유지하는 중력 토크의 최대},\qquad \text{최대 정격} \ge \text{순간 최대 } \tau_1`,
+                HD('② 중력 토크 최대: 팔이 가장 수평인 θ₁ = 0'),
+                R`&G_1 = m_2'l_2gc_{12} + (m_1'+m_2')l_1gc_1 = 2.5(1)(9.81)(0) + 5(1)(9.81)(1) = ${f(r0.G[0], 2)} < 55\ \ \checkmark`,
+                HD('③ 순간 최대 (b의 출발 순간)'), R`&\tau_1(0) = ${f(r0.tau[0], 2)} < 80\ \ \checkmark`,
+                HD('④ tf = 1 s로 줄이면'),
+                R`&\ddot\theta_1(0) = 2a_2 = \frac{6\Delta}{t_f^2} = \frac{6(\pi/2)}{1^2} = 3\pi = ${f(cubic(0, PI / 2, 1).ev(0)[2], 4)}`,
+                R`&\tau_1(0) = 7.5(${f(cubic(0, PI / 2, 1).ev(0)[2], 4)}) + 49.05 = ${f(rFast.Ma[0], 2)} + ${f(rFast.G[0], 2)} = ${f(rFast.tau[0], 2)} > 80\ \ \times`),
               html: R`${ls([R`연속 정격: 자세를 계속 유지하는 중력 토크(최대 ${f(r0.G[0], 1)} N·m)가 55 이하 → 통과`, R`최대 정격: 출발 순간 잠깐 필요한 ${f(r0.tau[0], 1)} N·m가 80 이하 → 통과`, R`시간을 절반으로 줄이면 가속 항이 4배가 되어 최대 정격 초과`, R`개선: \(t_f\)를 늘리기, 짐·모터를 관절 1 가까이 배치(질량 행렬과 중력의 지렛대 감소), 감속비를 키운 모터, LPB처럼 가속도를 제한한 궤적`])}`
             }
           ]
