@@ -650,5 +650,5 @@
   });
 
   window.COURSE.chapters.push({ id: 'ch5', title: 'Lecture 5 · Trajectory Generation', short: 'Ch5 궤적 생성', sections });
-  window.TRAJ = { cubic, lpb, lpbVia, viaCubic, twoCubic, quintic };
+  window.TRAJ = { cubic, lpb, lpbVia, viaCubic, twoCubic, quintic, plot, sampled, oneLink, VIEW1 };
 })();

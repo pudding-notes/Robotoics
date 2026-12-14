@@ -447,6 +447,34 @@
     };
   });
 
+  hook('m-1', b => {
+    const { Jm, det, qd, tau, Pj } = b.calcData;
+    return {
+      1: ck('⁰J의 네 성분과 det J를 구하시오.', num('J₁₁', Jm[0][0]), num('J₁₂', Jm[0][1]), num('J₂₁', Jm[1][0]), num('J₂₂', Jm[1][1]), num('det J', det)),
+      2: ck('끝점이 아래로 0.2 m/s 움직이는 관절 속도를 구하시오.', num('θ̇₁', qd[0], { unit: 'rad/s', tol: 0.002 }), num('θ̇₂', qd[1], { unit: 'rad/s', tol: 0.002 })),
+      3: ck('20 N으로 누를 때의 관절 토크를 구하시오.', num('τ₁', tau[0], { unit: 'N·m', tol: 0.02 }), num('τ₂', tau[1], { unit: 'N·m', tol: 0.02 })),
+      4: ck('관절 일률 τᵀΘ̇를 구하시오.', num('τᵀΘ̇', Pj, { unit: 'W', tol: 0.02 }))
+    };
+  });
+  hook('m-2', b => {
+    const { cu, lp, tCu, tLp } = b.calcData;
+    return {
+      1: ck('a₂, a₃와 최대 속도·가속도를 구하시오.', num('a₂', cu.a[2]), num('a₃', cu.a[3]), num('θ̇max', 30, { unit: '°/s', tol: 0.05 }), num('|θ̈|max', 40, { unit: '°/s²', tol: 0.05 })),
+      2: ck('LPB의 t_b, θ_b, 직선 속도를 구하시오.', num('t_b', lp.tb, { unit: 's', tol: 0.002 }), num('θ_b', lp.thb, { unit: '°', tol: 0.02 }), num('θ̇lin', lp.V, { unit: '°/s', tol: 0.02 })),
+      3: ck('t = 0.5 s에서 두 궤적의 θ를 구하시오.', num('θ (3차식)', cu.ev(0.5)[0], { unit: '°', tol: 0.01 }), num('θ (LPB)', lp.ev(0.5)[0], { unit: '°', tol: 0.01 })),
+      4: ck('두 궤적의 최단 t_f를 구하시오.', num('t_f (3차식)', tCu, { unit: 's', tol: 0.005 }), num('t_f (LPB)', tLp, { unit: 's', tol: 0.005 }))
+    };
+  });
+  hook('m-3', b => {
+    const { qd, r, rs, tfc } = b.calcData;
+    return {
+      1: ck('t = 1 s의 θ̇₂, θ̈₂를 구하시오.', num('θ̇₂', qd[1], { unit: 'rad/s', tol: 0.002 }), num('θ̈₂', 0, { unit: 'rad/s²', tol: 0.002 })),
+      2: ck('¹v̇_C1, ²v̇_C2의 성분을 구하시오.', num('¹v̇_C1,y', r.vc1[1], { tol: 0.01 }), num('²v̇_C2,x', r.vc2[0], { tol: 0.01 }), num('²v̇_C2,y', r.vc2[1], { tol: 0.01 })),
+      3: ck('τ₂와 τ₁을 구하시오.', num('τ₂', r.tau[1], { unit: 'N·m', tol: 0.02 }), num('τ₁', r.tau[0], { unit: 'N·m', tol: 0.02 })),
+      4: ck('정지 유지 토크와, 관절 2에 힘이 0이 되는 t_f를 구하시오.', num('τ₁ 정지', rs.tau[0], { unit: 'N·m', tol: 0.02 }), num('t_f*', tfc, { unit: 's', tol: 0.005 }))
+    };
+  });
+
   /* ===== Mock exam ===== */
   const AX = { x: rx, y: ry, z: rz };
   hook('x-p1', (b, P) => {
