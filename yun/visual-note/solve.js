@@ -475,6 +475,34 @@
     };
   });
 
+  hook('n-1', b => {
+    const { J, det, tau, F1, tau1 } = b.calcData;
+    return {
+      1: ck('θ₁ = 30°, d₂ = 0.5에서 ⁰J 성분과 det J를 구하시오.', num('J₁₁', J[0][0]), num('J₁₂', J[0][1]), num('J₂₁', J[1][0]), num('J₂₂', J[1][1]), num('det J', det)),
+      2: ck('관절 몫 τ = (τ₁, f₂)를 구하시오.', num('τ₁', tau[0], { unit: 'N·m', tol: 0.02 }), num('f₂', tau[1], { unit: 'N', tol: 0.02 })),
+      3: ck('¹𝓕와 ¹Jᵀ¹𝓕를 구하시오.', num('¹𝓕ₓ', F1[0], { tol: 0.02 }), num('¹𝓕ᵧ', F1[1], { tol: 0.02 }), num('τ₁', tau1[0], { unit: 'N·m', tol: 0.02 }), num('f₂', tau1[1], { unit: 'N', tol: 0.02 })),
+      4: think('τ₁ = 0이 되는 힘의 방향과, d₂ → 0일 때 접선 힘에 대한 τ₁을 설명해 보세요.')
+    };
+  });
+  hook('n-2', b => {
+    const { vh, vc, h1, h2 } = b.calcData;
+    return {
+      1: ck('휴리스틱 경유점 속도를 구하시오.', num('θ̇_v', vh, { unit: '°/s', tol: 0.01 })),
+      2: ck('두 구간의 a₂, a₃를 구하시오.', num('구간 1 a₂', h1.a[2]), num('구간 1 a₃', h1.a[3]), num('구간 2 a₂', h2.a[2]), num('구간 2 a₃', h2.a[3])),
+      3: ck('경유점 가속도(양쪽)와 가속도 연속 속도를 구하시오.', num('구간 1 끝 θ̈', 0, { unit: '°/s²', tol: 0.01 }), num('구간 2 시작 θ̈', 45, { unit: '°/s²', tol: 0.01 }), num('연속 θ̇_v', vc, { unit: '°/s', tol: 0.01 }), num('그때 θ̈_v', 22.5, { unit: '°/s²', tol: 0.01 })),
+      4: think('가속도 점프가 왜 나쁜지, 없애는 대가가 무엇인지 설명해 보세요.')
+    };
+  });
+  hook('n-3', b => {
+    const { L, ra, rl, Ieff } = b.calcData;
+    return {
+      1: ck('t_b와 직선 속도를 구하시오.', num('t_b', L.tb, { unit: 's', tol: 0.002 }), num('θ̇_lin', L.V, { unit: 'rad/s', tol: 0.002 })),
+      2: ck('t = 0.25 s의 τ₂, τ₁을 구하시오.', num('τ₂', ra.tau[1], { unit: 'N·m', tol: 0.03 }), num('τ₁', ra.tau[0], { unit: 'N·m', tol: 0.03 })),
+      3: ck('t = 1 s의 τ₂, τ₁을 구하시오.', num('τ₂', rl.tau[1], { unit: 'N·m', tol: 0.03 }), num('τ₁', rl.tau[0], { unit: 'N·m', tol: 0.03 })),
+      4: ck('관성 몫과 t_b에서의 토크 변화를 구하시오.', num('관성 몫', 2 * Ieff, { unit: 'N·m', tol: 0.03 }), num('Δτ₁', -2 * Ieff, { unit: 'N·m', tol: 0.03 }))
+    };
+  });
+
   /* ===== Mock exam ===== */
   const AX = { x: rx, y: ry, z: rz };
   hook('x-p1', (b, P) => {

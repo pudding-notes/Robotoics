@@ -706,6 +706,7 @@
     arc(S, 'a1', { f: 'F0', c: [0, 0, 0], n: Z, u: X, ang: p.t1, r: 0.95, col: 'j1', label: 'θ₁' });
     ln(S, 'dd', { f: 'F1', p: [0, -0.3, 0] }, { f: 'F1', p: [p.d2 * DSr, -0.3, 0] }, { c: 'mute', label: 'd₂', lo: [0, 0, 0.1] });
   }
+  window.CH4VIZ = { rpScene, DSr };
   const rpVel = (p) => ({ w2: [0, p.td1, 0], v2: [p.d2 * p.td1, 0, p.dd2], v0: [-p.d2 * s(p.t1) * p.td1 + c(p.t1) * p.dd2, p.d2 * c(p.t1) * p.td1 + s(p.t1) * p.dd2] });
   const rpArrows = (S, p, lv) => {
     const r = rpVel(p);

@@ -29,7 +29,7 @@ Craig 교재 기반 강의 자료(Ch1–Ch6)를 따라가며 만든 인터랙티
 - `visual-note/ch1.js` – `ch6.js`: 강의별 내용
 - `visual-note/hw.js`: 과제 2 정답 풀이
 - `visual-note/expect.js`: 예상 시험 문제(과제형)
-- `visual-note/final.js`: 기말 대비(개념 · 예제 · 실전)
+- `visual-note/final.js`: 기말 대비(개념 · 예제 · 실전), 1시간 모의 기말 탭(세트 1 · 세트 2)
 - `visual-note/calc.js`: 계산기 사용법
 - `visual-note/exam.js`: 모의고사
 - `visual-note/solve.js`: 단계별 직접 풀기 채점

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   const R = String.raw;
-  const { I, mul, rx, rz, tr, app, R3, p3, fromRp, f, D } = M;
+  const { I, mul, rx, rz, tr, app, R3, p3, fromRp, f, D, add, scl } = M;
   const { robot, fr, pt, vec, ln, arc, body, drop } = window.KIN;
   const PI = Math.PI, O = [0, 0, 0], Z = [0, 0, 1], X = [1, 0, 0];
   const base = rx(90);
@@ -667,10 +667,12 @@
   }
 
 
+  const msections = [];
+  const msec = o => msections.push(o);
   /* ================= ④ 1-hour mock final (Ch4 · Ch5 · Ch6 up to slide 22) ================= */
   const SCOPE = (txt) => `<span class="scope-tag">${txt}</span>`;
-  sec({
-    id: 'm-info', group: 'mock', ref: '시험 안내', title: '모의 기말 안내: 범위 · 배점 · 시간',
+  msec({
+    id: 'm-info', group: 'info', ref: '시험 안내', title: '모의 기말 안내: 범위 · 배점 · 시간',
     view: V2, grid: [3, 0.5], scale: 0.7, fsize: 1,
     build() {
       return {
@@ -678,7 +680,7 @@
         steps: [
           {
             t: '시험 범위와 범위 밖',
-            html: R`<p><b>시험 시간 60분, 3문제, 100점.</b> 계산기(CASIO fx-570ES PLUS) 사용, 각도 모드에 주의(문제마다 표시).</p>
+            html: R`<p><b>세트마다 시험 시간 60분, 3문제, 100점.</b> 세트 1과 세트 2는 같은 범위를 다른 유형으로 묻습니다. 계산기(CASIO fx-570ES PLUS) 사용, 각도 모드에 주의(문제마다 표시).</p>
             <div class="vh">시험 범위 (이 모의고사에 나오는 것)</div>
             ${ls([R`<b>Ch4</b> 4.1–4.8 전체: 속도 전파, 자코비안(편미분으로 구하기), 특이점, 정역학 \(\tau = J^T\mathcal F\), 가상 일, 힘·속도 좌표 변환`,
               R`<b>Ch5</b> 5.1–5.6 전체: 3차 다항식, 경유점, 5차식, LPB와 최소 가속도, 경유점 LPB`,
@@ -690,9 +692,12 @@
           },
           {
             t: '배점과 시간 배분',
-            html: R`${ls([R`<b>문제 1</b> (30점, 약 15분) · Ch4: 자코비안 → 역속도 → 버튼 누르기 정역학 → 가상 일로 검산`,
-              R`<b>문제 2</b> (30점, 약 15분) · Ch5: 같은 이동을 3차식과 LPB로 → 모터 한계에서 더 빠른 쪽 판정`,
-              R`<b>문제 3</b> (40점, 약 30분) · Ch6 (슬라이드 21–22 유형): 3차 궤적 → 반복 Newton–Euler → t = 1 s의 토크와 의미`])}
+            html: R`<div class="vh">세트 1</div>${ls([R`<b>M1</b> (30점, 약 15분) · Ch4: 2R 팔 자코비안 → 역속도 → 버튼 누르기 정역학 → 가상 일로 검산`,
+              R`<b>M2</b> (30점, 약 15분) · Ch5: 같은 이동을 3차식과 LPB로 → 모터 한계에서 더 빠른 쪽 판정`,
+              R`<b>M3</b> (40점, 약 30분) · Ch6: 3차 궤적 → 반복 Newton–Euler → 넘어가는 링크 2의 토크와 의미`])}
+            <div class="vh">세트 2</div>${ls([R`<b>N1</b> (30점, 약 15분) · Ch4: RP 팔 (직동 관절) 자코비안 → 힘과 토크의 단위 → 같은 힘을 {1}에서 다시 계산 → 특이점과 힘의 쌍대성`,
+              R`<b>N2</b> (30점, 약 15분) · Ch5: 경유점 3차식 → 휴리스틱 속도 → 경유점 가속도 점프 → 가속도 연속 조건`,
+              R`<b>N3</b> (40점, 약 30분) · Ch5 LPB → Ch6: 곧은 팔을 LPB로 들어 올릴 때 혼합 구간과 직선 구간의 토크 비교`])}
             <p>모든 풀이는 <b>① 일반식 → ② 이 문제의 값 정리 → ③ 숫자 대입 → 결과</b> 순서이고, 마지막 소문항은 숫자가 의미하는 바를 설명하는 문제입니다.</p>
             <p class="note">각 단계의 "직접 풀기" 칸에 먼저 답을 넣어 보고 풀이를 여세요.</p>`
           }
@@ -709,8 +714,8 @@
     const v = [0, -0.2], qd = mv(Ji, v), F = [0, -20], tau = [Jm[0][0] * F[0] + Jm[1][0] * F[1], Jm[0][1] * F[0] + Jm[1][1] * F[1]];
     const Pj = tau[0] * qd[0] + tau[1] * qd[1], Pc = F[0] * v[0] + F[1] * v[1];
     const tipVec = (S, id, w, k, o) => { fr(S, 'G0', fromRp(R3(base), p3(S.frames.F3.T)), { hidden: true }); vec(S, id, { f: 'G0', p: O }, { f: 'G0', p: [w[0] * k, w[1] * k, 0] }, o); };
-    sec({
-      id: 'm-1', group: 'mock', ref: '문제 1 · 30점 · Ch4', title: 'M1 · 버튼을 누르는 팔: 자코비안과 정역학',
+    msec({
+      id: 'm-1', group: 'set1', ref: '문제 1 · 30점 · Ch4', title: 'M1 · 버튼을 누르는 팔: 자코비안과 정역학',
       view: V2, grid: [3, 0.5], scale: 0.7, fsize: 1,
       build() {
         return {
@@ -786,8 +791,8 @@
     const tCuV = 1.5 * D / Vlim, tCuA = Math.sqrt(6 * D / Alim), tCu = Math.max(tCuV, tCuA), tLp = D / Vlim + Vlim / Alim;
     const gh = [{ q: th0, label: 'θ₀' }, { q: thf, label: 'θ_f' }];
     const both = (t, title) => TJ.plot(lp, t, { title, extra: [Object.assign({ c: 'var(--mute)' }, TJ.sampled(cu, T))], legend: '실선 LPB · 점선 3차식' });
-    sec({
-      id: 'm-2', group: 'mock', ref: '문제 2 · 30점 · Ch5', title: 'M2 · 3차식과 LPB: 모터 한계에서 누가 빠른가',
+    msec({
+      id: 'm-2', group: 'set1', ref: '문제 2 · 30점 · Ch5', title: 'M2 · 3차식과 LPB: 모터 한계에서 누가 빠른가',
       view: TJ.VIEW1, grid: [3, 0.5], scale: 0.7, fsize: 1,
       build() {
         return {
@@ -884,8 +889,8 @@
     const q = [0, A[0]], qd = [0, A[1]], qdd = [0, A[2]], r = ne2(q, qd, qdd, p);
     const rs = ne2(q, [0, 0], [0, 0], p), wc = Math.sqrt(9.81 / p.l2), tfc = 3 * PI / (2 * wc);
     const k2 = Math.cos(q[1]), s2 = Math.sin(q[1]);
-    sec({
-      id: 'm-3', group: 'mock', ref: '문제 3 · 40점 · Ch6 슬라이드 21–22', title: 'M3 · 넘어가는 링크 2: 관절 1이 느끼는 힘',
+    msec({
+      id: 'm-3', group: 'set1', ref: '문제 3 · 40점 · Ch6 슬라이드 21–22', title: 'M3 · 넘어가는 링크 2: 관절 1이 느끼는 힘',
       view: V2, grid: [3, 0.5], scale: 0.7, fsize: 1,
       build() {
         return {
@@ -970,5 +975,251 @@
     });
   }
 
-  window.COURSE.chapters.push({ id: 'final', title: '기말 대비: 개념 · 예제 · 실전', short: '🎯 기말 대비', groups: { concept: '① 핵심 개념', example: '② 연습 예제', practice: '③ 실전 기말 문제', mock: '④ 1시간 모의 기말' }, sections });
+
+  /* ================= 세트 2 ================= */
+  /* ---------- N1 · Ch4: RP arm, statics in two frames ---------- */
+  {
+    const CV = window.CH4VIZ, t1d = 30, t1 = t1d / DEG, d2 = 0.5, s1v = Math.sin(t1), c1v = Math.cos(t1);
+    const J = [[-d2 * s1v, c1v], [d2 * c1v, s1v]], det = J[0][0] * J[1][1] - J[0][1] * J[1][0];
+    const F0 = [10, 0], tau = [J[0][0] * F0[0] + J[1][0] * F0[1], J[0][1] * F0[0] + J[1][1] * F0[1]];
+    const F1 = [c1v * F0[0] + s1v * F0[1], -s1v * F0[0] + c1v * F0[1]], J1 = [[0, 1], [d2, 0]];
+    const tau1 = [J1[0][0] * F1[0] + J1[1][0] * F1[1], J1[0][1] * F1[0] + J1[1][1] * F1[1]];
+    const pp = { t1: t1d, d2 }, DS = CV.DSr;
+    const fArrow = (S, id, frame, v, k, o, dd) => { const a = [(dd == null ? d2 : dd) * DS, 0, 0]; vec(S, id, { f: frame, p: a }, { f: frame, p: add(a, scl([v[0], v[1], 0], k)) }, o); };
+    msec({
+      id: 'n-1', group: 'set2', ref: '문제 1 · 30점 · Ch4', title: 'N1 · RP 팔: 직동 관절의 힘과 좌표계를 바꾼 정역학',
+      view: { pos: [1.2, -5.0, 1.4], target: [0.7, 0, 0.55] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
+      build() {
+        return {
+          calcData: { J, det, tau, F1, tau1 },
+          answers: [{ label: R`\(\tau_1\)`, val: tau[0], unit: 'N·m', tol: 0.02, dp: 2 }, { label: R`\(f_2\)`, val: tau[1], unit: 'N', tol: 0.02, dp: 2 }],
+          init(S) { CV.rpScene(S, pp); },
+          steps: [
+            {
+              t: '문제',
+              html: head(1, 30, R`<p>${SCOPE('Ch4 · 슬라이드 21–31, 과제 3 유형')} A planar RP arm has a revolute joint \(\theta_1\) about \(\hat Z_0\) and a prismatic joint \(d_2\) that slides radially along \(\hat X_1\). The tip position in \(\{0\}\) is \(x = d_2c_1\), \(y = d_2s_1\). Ignore gravity.</p>
+              <p>(a) [8 pts] Derive \({}^0J\) by partial differentiation. Interpret each column physically and find all singular configurations.</p>
+              <p>(b) [8 pts] At \(\theta_1 = 30^\circ\), \(d_2 = 0.5\) m the tip pushes on a wall with \({}^0\mathcal F = (10, 0)\) N. Find the joint effort \(\tau = (\tau_1, f_2)\). Give the units of each component.</p>
+              <p>(c) [8 pts] Express the same force in \(\{1\}\), find \({}^1J\), and recompute \(\tau = {}^1J^T\,{}^1\mathcal F\). Compare with (b).</p>
+              <p>(d) [6 pts] For which direction of \({}^0\mathcal F\) is \(\tau_1 = 0\)? What happens to \(\tau_1\) for a tangential force as \(d_2 \to 0\), and how is this related to the singularity of (a)?</p>`)
+            },
+            {
+              t: '(a) 편미분으로 ⁰J, 열의 의미, 특이점',
+              do(S) { CV.rpScene(S, pp); fArrow(S, 'c1', 'F1', [0, d2], 1.6, { c: 'j1', label: '1열: θ₁만 돌 때 (접선)', w: 1 }); fArrow(S, 'c2', 'F1', [1, 0], 0.6, { c: 'j2', label: '2열: d₂만 늘 때 (반지름)', w: 1 }); },
+              tex: AL(HD('① 일반식: 끝점 위치의 관절 변수 편미분'),
+                R`&{}^0J = \begin{bmatrix}\dfrac{\partial x}{\partial\theta_1} & \dfrac{\partial x}{\partial d_2}\\[4pt] \dfrac{\partial y}{\partial\theta_1} & \dfrac{\partial y}{\partial d_2}\end{bmatrix} = \begin{bmatrix}-d_2s_1 & c_1\\ d_2c_1 & s_1\end{bmatrix}`,
+                HD('② 열의 의미'),
+                R`&\text{1열} = d_2(-s_1,\ c_1)\text{: 반지름에 수직(접선), 크기 } d_2,\qquad \text{2열} = (c_1,\ s_1)\text{: 반지름 방향 단위벡터}`,
+                HD('③ 특이점'),
+                R`&\det J = (-d_2s_1)(s_1) - (c_1)(d_2c_1) = -d_2(s_1^2 + c_1^2) = -d_2 = 0\ \Rightarrow\ d_2 = 0\ \ (\theta_1 \text{과 무관})`),
+              html: R`${ls([R`관절 1이 돌면 끝점은 원의 접선 방향으로 \(d_2\dot\theta_1\)만큼 움직임 → 팔이 길수록 빠름`, R`관절 2가 늘면 끝점은 팔 방향으로 그대로 움직임 (단위가 m/s라 \(d_2\)가 곱해지지 않음)`, R`\(d_2 = 0\): 끝점이 관절 1 축 위에 있어 돌려도 제자리 → 접선 방향으로 움직일 수 없음`])}`
+            },
+            {
+              t: '(b) ⁰𝓕 = (10, 0) N: τ = ⁰Jᵀ ⁰𝓕',
+              do(S) { CV.rpScene(S, pp); fArrow(S, 'F', 'F1', F1, 0.12, { c: 'k', label: '𝓕 = (10, 0) N in {0}', w: 1.2 }); tq(S, 'tq1', 'F1', tau[0], 25, { col: 'warn', label: `τ₁ = ${f(tau[0], 2)} N·m` }); fArrow(S, 'f2', 'F1', [tau[1], 0], 0.08, { c: 'warn', label: `f₂ = ${f(tau[1], 2)} N`, w: 0.9 }); },
+              tex: AL(HD('① 일반식'), R`&\tau = {}^0J^T\,{}^0\mathcal F,\qquad {}^0J^T = \begin{bmatrix}-d_2s_1 & d_2c_1\\ c_1 & s_1\end{bmatrix}`,
+                HD('② 값 정리: θ₁ = 30°, d₂ = 0.5 m'),
+                R`&s_1 = \sin 30^\circ = 0.5,\ \ c_1 = \cos 30^\circ = ${f(c1v, 4)}\ \Rightarrow\ {}^0J^T = \begin{bmatrix}-0.5(0.5) & 0.5(${f(c1v, 4)})\\ ${f(c1v, 4)} & 0.5\end{bmatrix} = \begin{bmatrix}${f(J[0][0], 3)} & ${f(J[1][0], 3)}\\ ${f(J[0][1], 3)} & ${f(J[1][1], 3)}\end{bmatrix}`,
+                HD('③ 대입'),
+                R`&\tau = \begin{bmatrix}${f(J[0][0], 3)}(10) + ${f(J[1][0], 3)}(0)\\ ${f(J[0][1], 3)}(10) + ${f(J[1][1], 3)}(0)\end{bmatrix} = \begin{bmatrix}${f(tau[0], 2)}\ \text{N·m}\\ ${f(tau[1], 2)}\ \text{N}\end{bmatrix}`),
+              html: R`${ls([R`회전 관절의 몫은 <b>토크(N·m)</b>, 직동 관절의 몫은 <b>힘(N)</b>입니다. \(J\)의 1열은 m, 2열은 단위 없음이라 \(J^T\mathcal F\)의 단위도 행마다 다릅니다.`, R`\(f_2 = 8.66\) N: 10 N 중 팔 방향 성분 \(10\cos 30^\circ\)를 직동 관절이 버팀`, R`\(\tau_1 = -2.5\) N·m: 접선 성분 \(10\sin 30^\circ = 5\) N × 팔 길이 0.5 m, 시계 방향`])}`
+            },
+            {
+              t: '(c) 같은 힘을 {1}에서: ¹Jᵀ ¹𝓕',
+              do(S) { CV.rpScene(S, pp); fArrow(S, 'Fx', 'F1', [F1[0], 0], 0.12, { c: 'j2', label: `¹𝓕ₓ = ${f(F1[0], 2)} (팔 방향)`, w: 0.9 }); fArrow(S, 'Fy', 'F1', [0, F1[1]], 0.12, { c: 'j1', label: `¹𝓕ᵧ = ${f(F1[1], 2)} (접선)`, w: 0.9 }); fArrow(S, 'F', 'F1', F1, 0.12, { c: 'k', label: '𝓕', w: 1.2 }); },
+              tex: AL(HD('① 일반식'),
+                R`&{}^1\mathcal F = {}^1_0R\,{}^0\mathcal F = R_Z(\theta_1)^T\,{}^0\mathcal F,\qquad {}^1J = {}^1_0R\,{}^0J,\qquad \tau = {}^1J^T\,{}^1\mathcal F`,
+                HD('② 힘 변환'),
+                R`&{}^1\mathcal F = \begin{bmatrix}c_1 & s_1\\ -s_1 & c_1\end{bmatrix}\begin{bmatrix}10\\0\end{bmatrix} = \begin{bmatrix}${f(c1v, 4)}(10) + 0.5(0)\\ -0.5(10) + ${f(c1v, 4)}(0)\end{bmatrix} = ${cv(F1, 3)}`,
+                HD('③ 자코비안 변환'),
+                R`&{}^1J = \begin{bmatrix}c_1 & s_1\\ -s_1 & c_1\end{bmatrix}\begin{bmatrix}-d_2s_1 & c_1\\ d_2c_1 & s_1\end{bmatrix} = \begin{bmatrix}-d_2s_1c_1 + d_2s_1c_1 & c_1^2 + s_1^2\\ d_2s_1^2 + d_2c_1^2 & -s_1c_1 + s_1c_1\end{bmatrix} = \begin{bmatrix}0 & 1\\ d_2 & 0\end{bmatrix} = \begin{bmatrix}0 & 1\\ 0.5 & 0\end{bmatrix}`,
+                HD('④ 대입'),
+                R`&\tau = \begin{bmatrix}0 & 0.5\\ 1 & 0\end{bmatrix}${cv(F1, 3)} = \begin{bmatrix}0(${f(F1[0], 3)}) + 0.5(${f(F1[1], 3)})\\ 1(${f(F1[0], 3)}) + 0(${f(F1[1], 3)})\end{bmatrix} = ${cv(tau1, 2)}\ \ = \text{(b)와 같음}`),
+              html: R`${ls([R`{1}에서 보면 \(J\)가 아주 단순: 접선 성분 × \(d_2\) = \(\tau_1\), 팔 방향 성분 = \(f_2\)`, R`좌표계를 바꾸면 \(J\)와 \(\mathcal F\)는 모두 바뀌지만 \(\tau\)는 그대로 → 관절이 느끼는 힘은 "어디서 보느냐"와 무관한 물리량`, R`시험 팁: 회전 행렬을 곱하기 싫으면 처음부터 팔에 붙은 {1}에서 성분을 나눠 생각하면 빠름`])}`
+            },
+            {
+              t: '(d) τ₁ = 0인 방향, d₂ → 0',
+              do(S) { CV.rpScene(S, Object.assign({}, pp, { d2: 0.06 })); fArrow(S, 'Ft', 'F1', [0, 5], 0.12, { c: 'k', label: '접선 힘 (작용선이 관절 1 근처)', w: 1 }, 0.06); },
+              tex: AL(HD('① 일반식 ({1} 기준)'), R`&\tau_1 = d_2\,{}^1\mathcal F_y,\qquad f_2 = {}^1\mathcal F_x`,
+                HD('② τ₁ = 0'), R`&{}^1\mathcal F_y = 0\ \Leftrightarrow\ \mathcal F \parallel (c_1,\ s_1)\ \ (\text{팔 방향, 작용선이 관절 1을 지남})`,
+                HD('③ d₂ → 0'), R`&\tau_1 = d_2\,{}^1\mathcal F_y \to 0\qquad \text{특이점 } (\det J = 0) \text{에서 } J^T \text{에 영공간: } J^T\begin{bmatrix}-s_1\\ c_1\end{bmatrix} = \begin{bmatrix}0\\0\end{bmatrix}`),
+              html: R`${ls([R`팔 방향 힘은 지렛대 팔이 0이라 관절 1이 할 일이 없음 → 직동 관절만 버팀`, R`\(d_2 \to 0\)이면 끝점이 관절 1 축 위 → 접선 힘도 축을 지나므로 토크 0으로 버팀`, R`쌍대성: 특이점에서 <b>움직일 수 없는 방향</b>(접선)이 바로 <b>힘 없이 버티는 방향</b>. 속도 \(v = J\dot\Theta\)와 힘 \(\tau = J^T\mathcal F\)가 같은 \(J\)로 이어져 있기 때문`])}`
+            }
+          ]
+        };
+      }
+    });
+  }
+
+  /* ---------- N2 · Ch5: cubic through a via point, continuous acceleration ---------- */
+  {
+    const TJ = window.TRAJ, P = [0, 30, 90], T = 2, D1 = P[1] - P[0], D2 = P[2] - P[1];
+    const m1 = D1 / T, m2 = D2 / T, vh = (m1 + m2) / 2, vc = 3 * (D1 + D2) / (4 * T);
+    const pw2 = (a, b) => ({ T: 2 * T, vl: [T], ev: t => t <= T ? a.ev(t) : b.ev(t - T), segs: [a, b] });
+    const H = pw2(TJ.cubic(P[0], P[1], T, 0, vh), TJ.cubic(P[1], P[2], T, vh, 0));
+    const C = pw2(TJ.cubic(P[0], P[1], T, 0, vc), TJ.cubic(P[1], P[2], T, vc, 0));
+    const [h1, h2] = H.segs, [k1, k2] = C.segs;
+    const accEnd = (d, v0, vf) => -6 * d / T / T + 2 * v0 / T + 4 * vf / T, accBeg = (d, v0, vf) => 6 * d / T / T - 4 * v0 / T - 2 * vf / T;
+    const gh = [{ q: P[0], label: 'θ₀' }, { q: P[1], label: 'θ_v (경유)' }, { q: P[2], label: 'θ_g' }];
+    const genC = R`&a_0 = \theta_0,\ \ a_1 = \dot\theta_0,\ \ a_2 = \frac{3(\theta_f - \theta_0)}{T^2} - \frac{2\dot\theta_0}{T} - \frac{\dot\theta_f}{T},\ \ a_3 = -\frac{2(\theta_f - \theta_0)}{T^3} + \frac{\dot\theta_0 + \dot\theta_f}{T^2}`;
+    msec({
+      id: 'n-2', group: 'set2', ref: '문제 2 · 30점 · Ch5', title: 'N2 · 경유점을 지나는 3차식: 가속도가 끊기는 곳',
+      view: TJ.VIEW1, grid: [3, 0.5], scale: 0.7, fsize: 1,
+      build() {
+        return {
+          calcData: { vh, vc, h1, h2, k1, k2 },
+          answers: [{ label: R`\(\dot\theta_v\) (휴리스틱)`, val: vh, unit: '°/s', tol: 0.01, dp: 2 }, { label: R`\(\dot\theta_v\) (가속도 연속)`, val: vc, unit: '°/s', tol: 0.01, dp: 2 }],
+          init(S) { TJ.oneLink(S, P[0], gh); },
+          steps: [
+            {
+              t: '문제',
+              html: head(2, 30, R`<p>${SCOPE('Ch5 · 경유점 3차식 (슬라이드 12–16)')} A joint must pass \(\theta_0 = 0^\circ \to \theta_v = 30^\circ \to \theta_g = 90^\circ\), spending \(T = 2\) s on each segment and starting and ending at rest. Each segment is a cubic polynomial.</p>
+              <p>(a) [6 pts] Choose the via-point velocity \(\dot\theta_v\) with the usual heuristic (average of neighbouring slopes if they have the same sign, otherwise 0).</p>
+              <p>(b) [10 pts] Find the coefficients of both cubic segments.</p>
+              <p>(c) [10 pts] Compute the acceleration at the via point from both segments. Then find the value of \(\dot\theta_v\) that makes the acceleration continuous at the via point, and the resulting acceleration there.</p>
+              <p>(d) [4 pts] Explain why an acceleration jump is undesirable, and what the price of removing it is.</p>`)
+            },
+            {
+              t: '(a) 경유점 속도: 휴리스틱',
+              do(S) { TJ.oneLink(S, P[1], gh, { from: P[0] }); },
+              vpInfo: TJ.plot(H, T, { title: '휴리스틱: 경유점 속도 = 양쪽 기울기 평균' }),
+              tex: AL(HD('① 규칙'), R`&\dot\theta_v = \begin{cases}\tfrac12\left(\dfrac{\theta_v - \theta_0}{T} + \dfrac{\theta_g - \theta_v}{T}\right) & \text{두 기울기 부호가 같으면}\\ 0 & \text{부호가 바뀌면 (되돌아가면)}\end{cases}`,
+                HD('② 대입'), R`&\frac{30 - 0}{2} = ${f(m1, 1)}^\circ/\text{s},\quad \frac{90 - 30}{2} = ${f(m2, 1)}^\circ/\text{s}\ \ (\text{같은 부호})\ \Rightarrow\ \dot\theta_v = \frac{${f(m1, 1)} + ${f(m2, 1)}}{2} = ${f(vh, 2)}^\circ/\text{s}`),
+              html: R`<p>경유점에서 멈추지 않고 "지나가는" 속도입니다. 앞뒤 구간의 평균 속도를 잇는 자연스러운 값을 고르는 규칙이고, 되돌아가는 경유점이면 거기서 방향을 바꿔야 하므로 0을 씁니다.</p>`
+            },
+            {
+              t: '(b) 두 구간의 계수',
+              do(S) { TJ.oneLink(S, P[2], gh, { from: P[0] }); },
+              vpInfo: TJ.plot(H, 2 * T, { title: '휴리스틱 경유 3차식' }),
+              tex: AL(HD('① 일반식: 양 끝 속도가 있는 3차식 (길이 T)'), genC,
+                HD('② 구간 1: θ₀ = 0, θf = 30, 속도 0 → 22.5'),
+                R`&a_2 = \frac{3(30)}{2^2} - \frac{2(0)}{2} - \frac{${f(vh, 1)}}{2} = 22.5 - ${f(vh / 2, 3)} = ${f(h1.a[2], 3)},\qquad a_3 = -\frac{2(30)}{2^3} + \frac{0 + ${f(vh, 1)}}{2^2} = -7.5 + ${f(vh / 4, 3)} = ${f(h1.a[3], 4)}`,
+                R`&\theta^{(1)}(t) = ${f(h1.a[2], 3)}t^2 ${h1.a[3] < 0 ? '-' : '+'} ${f(Math.abs(h1.a[3]), 4)}t^3`,
+                HD('③ 구간 2: θ₀ = 30, θf = 90, 속도 22.5 → 0 (t는 구간 시작부터)'),
+                R`&a_2 = \frac{3(60)}{2^2} - \frac{2(${f(vh, 1)})}{2} - \frac{0}{2} = 45 - ${f(vh, 1)} = ${f(h2.a[2], 3)},\qquad a_3 = -\frac{2(60)}{2^3} + \frac{${f(vh, 1)} + 0}{2^2} = -15 + ${f(vh / 4, 3)} = ${f(h2.a[3], 4)}`,
+                R`&\theta^{(2)}(t) = 30 + ${f(vh, 1)}t + ${f(h2.a[2], 3)}t^2 ${h2.a[3] < 0 ? '-' : '+'} ${f(Math.abs(h2.a[3]), 4)}t^3`),
+              html: R`<p>각 구간은 "양 끝의 각도와 속도" 4개 조건으로 계수 4개가 정해집니다. 경유점 속도를 정하는 순간 두 구간은 서로 독립적으로 계산됩니다.</p>`
+            },
+            {
+              t: '(c) 경유점 가속도와 가속도 연속 조건',
+              do(S) { TJ.oneLink(S, P[1], gh, { from: P[0] }); },
+              vpInfo: TJ.plot(C, T, { title: '가속도 연속 경유 (점선: 휴리스틱)', extra: [Object.assign({ c: 'var(--mute)' }, TJ.sampled(H, 2 * T))] }),
+              tex: AL(HD('① 일반식: 3차식 양 끝 가속도'),
+                R`&\ddot\theta(0) = 2a_2 = \frac{6\Delta}{T^2} - \frac{4\dot\theta_0}{T} - \frac{2\dot\theta_f}{T},\qquad \ddot\theta(T) = 2a_2 + 6a_3T = -\frac{6\Delta}{T^2} + \frac{2\dot\theta_0}{T} + \frac{4\dot\theta_f}{T}`,
+                HD('② 휴리스틱 속도 22.5에서'),
+                R`&\text{구간 1 끝: } -\frac{6(30)}{4} + \frac{2(0)}{2} + \frac{4(${f(vh, 1)})}{2} = -45 + 45 = ${f(accEnd(D1, 0, vh), 2)},\qquad \text{구간 2 시작: } \frac{6(60)}{4} - \frac{4(${f(vh, 1)})}{2} - 0 = 90 - 45 = ${f(accBeg(D2, vh, 0), 2)}\ \ ^\circ/\text{s}^2`,
+                HD('③ 두 값이 같아지는 경유점 속도 v'),
+                R`&-\frac{6\Delta_1}{T^2} + \frac{4v}{T} = \frac{6\Delta_2}{T^2} - \frac{4v}{T}\ \Rightarrow\ \frac{8v}{T} = \frac{6(\Delta_1 + \Delta_2)}{T^2}\ \Rightarrow\ v = \frac{3(\Delta_1 + \Delta_2)}{4T} = \frac{3(30 + 60)}{4(2)} = ${f(vc, 2)}^\circ/\text{s}`,
+                R`&\ddot\theta_v = -45 + \frac{4(${f(vc, 2)})}{2} = ${f(accEnd(D1, 0, vc), 2)} = 90 - \frac{4(${f(vc, 2)})}{2} = ${f(accBeg(D2, vc, 0), 2)}\ \ ^\circ/\text{s}^2\ \checkmark`),
+              html: R`${ls([R`휴리스틱: 경유점에서 가속도가 0 → 45°/s²로 <b>순간 점프</b> (속도는 이어지지만 가속도는 끊김)`, R`경유점 속도를 33.75°/s로 올리면 양쪽 가속도가 22.5°/s²로 맞음 → 위치·속도·가속도 모두 연속`])}`
+            },
+            {
+              t: '(d) 의미: 가속도 점프와 그 대가',
+              do(S) { TJ.oneLink(S, P[2], gh, { from: P[0] }); },
+              vpInfo: TJ.plot(C, 2 * T, { title: '가속도 연속 (점선: 휴리스틱)', extra: [Object.assign({ c: 'var(--mute)' }, TJ.sampled(H, 2 * T))] }),
+              tex: AL(HD('① 연결: 토크 ∝ 가속도 (Ch6)'), R`&\tau \approx I\ddot\theta + \dots\ \Rightarrow\ \ddot\theta \text{가 점프하면 } \tau \text{도 점프} \Rightarrow \text{저크 } \dddot\theta \to \infty`,
+                HD('② 대가'), R`&\dot\theta_v:\ ${f(vh, 2)} \to ${f(vc, 2)}^\circ/\text{s},\qquad \text{경유점 속도를 자유롭게 고를 수 없음 (조건으로 정해짐)}`),
+              html: R`${ls([R`가속도 점프 = 모터 토크가 순간적으로 바뀜 → 기어·링크에 충격, 진동, 소음`, R`해결의 대가: 경유점 속도를 우리가 고르지 못하고 연속 조건이 정함 (여기서는 더 빠른 33.75°/s), 경유점이 많으면 연립 방정식을 풀어야 함`, R`더 매끄럽게 하려면 5차식 (가속도까지 경계 조건으로 지정)`])}`
+            }
+          ]
+        };
+      }
+    });
+  }
+
+  /* ---------- N3 · Ch5 LPB → Ch6 NE: blend vs linear segment ---------- */
+  {
+    const TJ = window.TRAJ, p = { m1: 2, m2: 1, l1: 1, l2: 1 }, T = 2, A = 2;
+    const L = TJ.lpb(-PI / 2, 0, T, A), Ld = TJ.lpb(-90, 0, T, A * DEG), ta = 0.25, tl = 1;
+    const sa = L.ev(ta), sl = L.ev(tl);
+    const qa = [sa[0], 0], qda = [sa[1], 0], qdda = [sa[2], 0], ra = ne2(qa, qda, qdda, p);
+    const ql = [sl[0], 0], qdl = [sl[1], 0], qddl = [0, 0], rl = ne2(ql, qdl, qddl, p);
+    const Ieff = p.m1 * p.l1 ** 2 + p.m2 * (p.l1 + p.l2) ** 2;
+    const Gat = q1 => (p.m1 * p.l1 + p.m2 * (p.l1 + p.l2)) * 9.81 * Math.cos(q1);
+    const sA = Math.sin(qa[0]), cA = Math.cos(qa[0]), sL = Math.sin(ql[0]), cL = Math.cos(ql[0]);
+    msec({
+      id: 'n-3', group: 'set2', ref: '문제 3 · 40점 · Ch5 → Ch6 슬라이드 21–22', title: 'N3 · LPB로 들어 올리는 곧은 팔: 혼합 구간 vs 직선 구간',
+      view: { pos: [0.9, -6.6, -0.1], target: [0.7, 0, -0.55] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
+      build() {
+        return {
+          calcData: { L, ra, rl, Ieff },
+          answers: [{ label: R`\(\tau_1(0.25)\)`, val: ra.tau[0], unit: 'N·m', tol: 0.03, dp: 2 }, { label: R`\(\tau_1(1)\)`, val: rl.tau[0], unit: 'N·m', tol: 0.03, dp: 2 }],
+          init(S) { arm(S, [-PI / 2, 0], p, { g: true }); },
+          steps: [
+            {
+              t: '문제',
+              html: head(3, 40, R`<p>${SCOPE('Ch5 LPB → Ch6 슬라이드 21–22 (반복 Newton–Euler만 사용)')} The arm of slide 22 (\(m_1 = 2\) kg, \(m_2 = 1\) kg point masses at the link ends, \(l_1 = l_2 = 1\) m, gravity along \(-\hat Y_0\)) keeps joint 2 locked at \(\theta_2 = 0\), so it moves as one straight arm. Joint 1 lifts it from hanging straight down, \(\theta_1 = -90^\circ\), to horizontal, \(\theta_1 = 0\), in \(t_f = 2\) s with an LPB trajectory of blend acceleration \(|\ddot\theta_1| = 2\) rad/s².</p>
+              <p>(a) [8 pts] Check that the acceleration is sufficient and find \(t_b\) and the linear-segment velocity. Find \(\theta_1, \dot\theta_1, \ddot\theta_1\) at \(t = 0.25\) s and \(t = 1\) s.</p>
+              <p>(b) [16 pts] Use the iterative Newton–Euler method (\({}^0\dot v_0 = g\hat Y_0\)) to find \(\tau_1\) and \(\tau_2\) at \(t = 0.25\) s.</p>
+              <p>(c) [8 pts] Repeat for \(t = 1\) s. Explain why the centripetal acceleration of the masses does not appear in \(\tau_1\).</p>
+              <p>(d) [8 pts] Split \(\tau_1(0.25)\) into an inertial part and a gravity part. What happens to \(\tau_1\) at \(t = t_b\), and why?</p>`)
+            },
+            {
+              t: '(a) LPB: t_b, 직선 속도, 두 시점의 상태',
+              do(S) { arm(S, qa, p, { g: true }); },
+              vpInfo: TJ.plot(Ld, ta, { title: 'LPB (도 단위로 표시)' }),
+              tex: AL(HD('① 일반식'),
+                R`&\ddot\theta \ge \frac{4\Delta}{t_f^2},\qquad t_b = \frac{t_f}{2} - \frac{\sqrt{\ddot\theta^2t_f^2 - 4\ddot\theta\Delta}}{2\ddot\theta},\qquad \dot\theta_{lin} = \ddot\theta t_b`,
+                R`&\text{혼합 } (t \le t_b):\ \theta = \theta_0 + \tfrac12\ddot\theta t^2,\ \ \dot\theta = \ddot\theta t;\qquad \text{직선:}\ \theta = \theta_b + \dot\theta_{lin}(t - t_b),\ \ \ddot\theta = 0`,
+                HD('② 대입 (Δ = π/2, tf = 2, θ̈ = 2)'),
+                R`&\frac{4(\pi/2)}{2^2} = ${f(L.Amin, 4)} \le 2\ \checkmark,\qquad t_b = 1 - \frac{\sqrt{2^2(2^2) - 4(2)(\pi/2)}}{2(2)} = 1 - \frac{\sqrt{16 - ${f(4 * PI, 3)}}}{4} = ${f(L.tb, 4)}\ \text{s},\qquad \dot\theta_{lin} = 2(${f(L.tb, 4)}) = ${f(L.V, 4)}\ \text{rad/s}`,
+                HD('③ t = 0.25 (혼합 구간, 0.25 < tb)'),
+                R`&\theta_1 = -\tfrac{\pi}{2} + \tfrac12(2)(0.25)^2 = ${f(sa[0], 4)}\ \text{rad} = ${f(sa[0] * DEG, 2)}^\circ,\quad \dot\theta_1 = 2(0.25) = ${f(sa[1], 3)},\quad \ddot\theta_1 = 2`,
+                HD('④ t = 1 (직선 구간, 가운데 점)'),
+                R`&\theta_1 = \frac{\theta_0 + \theta_f}{2} = -\tfrac{\pi}{4} = ${f(sl[0], 4)}\ \text{rad},\quad \dot\theta_1 = \dot\theta_{lin} = ${f(sl[1], 4)},\quad \ddot\theta_1 = 0`),
+              html: R`<p>관절 2가 잠겨 있으므로 \(\theta_2 = \dot\theta_2 = \ddot\theta_2 = 0\)이고, 회전 행렬 \({}^1_2R = I\)입니다. 계산이 단순해지는 대신 두 질량이 한 줄로 서 있어 관절 1에서 본 관성이 큽니다.</p>`
+            },
+            WT({
+              t: '(b) t = 0.25 s: 반복 Newton–Euler',
+              do(S) { arm(S, qa, p); FV(S, ra, p, { k: 0.025, kt: 6 }); },
+              tex: AL(HD('① 일반식: 바깥쪽 → 안쪽'), TX.out, TX.inw,
+                HD('② 값 정리'),
+                R`&s_1 = \sin(${f(qa[0], 4)}) = ${f(sA, 4)},\ \ c_1 = \cos(${f(qa[0], 4)}) = ${f(cA, 4)},\qquad \theta_2 = 0 \Rightarrow {}^1_2R = I`,
+                HD('③ 바깥쪽: 링크 1'),
+                R`&{}^1\omega_1 = ${f(qda[0], 3)},\ \ {}^1\dot\omega_1 = 2,\qquad {}^1\dot v_1 = (gs_1,\ gc_1) = (9.81(${f(sA, 4)}),\ 9.81(${f(cA, 4)})) = ${v2(ra.vd1)}`,
+                R`&{}^1\dot v_{C_1} = (-l_1\omega_1^2 + gs_1,\ l_1\dot\omega_1 + gc_1) = (-1(${f(qda[0], 3)})^2 + ${pn(ra.vd1[0])},\ 1(2) + ${f(ra.vd1[1])}) = ${v2(ra.vc1)}`,
+                HD('④ 바깥쪽: 링크 2 (θ̇₂ = θ̈₂ = 0)'),
+                R`&{}^2\omega_2 = ${f(qda[0], 3)} + 0,\ \ {}^2\dot\omega_2 = 2 + 0,\qquad {}^2\dot v_2 = I\cdot{}^1\dot v_{C_1} = ${v2(ra.vd2)}`,
+                R`&{}^2\dot v_{C_2} = (-l_2\omega_2^2,\ l_2\dot\omega_2) + {}^2\dot v_2 = (-1(${f(qda[0], 3)})^2 + ${pn(ra.vd2[0])},\ 1(2) + ${f(ra.vd2[1])}) = ${v2(ra.vc2)}`,
+                HD('⑤ 안쪽: 링크 2'),
+                R`&{}^2F_2 = 1\cdot${v2(ra.vc2)},\quad {}^2f_2 = {}^2F_2,\quad \tau_2 = l_2F_{2,y} = 1(${f(ra.F2[1])}) = ${f(ra.tau[1])}\ \text{N·m}`,
+                HD('⑥ 안쪽: 링크 1'),
+                R`&{}^1F_1 = 2\cdot${v2(ra.vc1)} = ${v2(ra.F1)},\quad {}^1_2R\,{}^2f_2 = {}^2f_2 = ${v2(ra.Rf2)},\quad {}^1f_1 = ${v2(ra.f1)}`,
+                R`&\tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y = 1(${f(ra.F1[1])}) + ${f(ra.tau[1])} + 1(${f(ra.Rf2[1])}) = ${f(ra.tau[0])}\ \text{N·m}`),
+              html: R`${FVNOTE}<p>\(\tau_2 \ne 0\): 관절 2는 움직이지 않지만, 링크 2를 같이 가속시키고 무게를 받치려면 잠긴 관절이 토크를 내야 합니다.</p>`
+            }, ra, p, { q: qa, k: 0.025, kt: 6 }),
+            WT({
+              t: '(c) t = 1 s: 직선 구간',
+              do(S) { arm(S, ql, p); FV(S, rl, p, { k: 0.025, kt: 6 }); },
+              tex: AL(HD('① 값 정리'),
+                R`&s_1 = \sin(-\tfrac{\pi}{4}) = ${f(sL, 4)},\ \ c_1 = ${f(cL, 4)},\qquad \omega = ${f(qdl[0], 4)},\ \ \dot\omega = 0`,
+                HD('② 바깥쪽'),
+                R`&{}^1\dot v_1 = (9.81(${f(sL, 4)}),\ 9.81(${f(cL, 4)})) = ${v2(rl.vd1)},\qquad {}^1\dot v_{C_1} = (-(${f(qdl[0], 4)})^2 + ${pn(rl.vd1[0])},\ 0 + ${f(rl.vd1[1])}) = ${v2(rl.vc1)}`,
+                R`&{}^2\dot v_{C_2} = (-(${f(qdl[0], 4)})^2 + ${pn(rl.vc1[0])},\ 0 + ${f(rl.vc1[1])}) = ${v2(rl.vc2)}`,
+                HD('③ 안쪽'),
+                R`&\tau_2 = l_2F_{2,y} = 1(${f(rl.F2[1])}) = ${f(rl.tau[1])},\qquad \tau_1 = l_1F_{1,y} + \tau_2 + l_1f_{2,y} = 1(${f(rl.F1[1])}) + ${f(rl.tau[1])} + 1(${f(rl.Rf2[1])}) = ${f(rl.tau[0])}\ \text{N·m}`,
+                HD('④ 왜 구심 가속도가 τ₁에 없나'),
+                R`&\text{구심 항 } -l\omega^2 \text{은 } x \text{ (팔 방향) 성분에만 들어감},\quad \tau = (l,0,0)\times(F_x,F_y,0) = lF_y \text{ 에는 } F_x \text{가 없음}`),
+              html: R`${FVNOTE}${ls([R`구심력은 팔을 따라 관절 1 쪽을 향함 → 작용선이 관절 1을 지나 토크 0, 대신 관절 힘 \(f_1\)의 팔 방향 성분을 키움`, R`직선 구간에서는 \(\ddot\theta = 0\) → \(\tau_1\)은 순수하게 중력 토크 \((m_1l_1 + m_2(l_1 + l_2))gc_1\)`])}`
+            }, rl, p, { q: ql, k: 0.025, kt: 6 }),
+            {
+              t: '(d) 관성 몫과 중력 몫 · t_b에서 일어나는 일',
+              do(S) { arm(S, qa, p, { g: true }); },
+              vpInfo: TJ.plot(Ld, L.tb, { title: 't = t_b: 가속도가 2 → 0으로 점프' }),
+              tex: AL(HD('① 곧은 팔 (θ₂ = 0)의 관절 1 토크'),
+                R`&\tau_1 = \underbrace{\big(m_1l_1^2 + m_2(l_1 + l_2)^2\big)\ddot\theta_1}_{\text{관성}} + \underbrace{\big(m_1l_1 + m_2(l_1 + l_2)\big)gc_1}_{\text{중력}}\quad (\text{(b)의 } F_{i,y} \text{ 항을 모은 것})`,
+                HD('② t = 0.25 대입'),
+                R`&I_{\text{eff}} = 2(1)^2 + 1(2)^2 = ${f(Ieff, 0)}\ \text{kg·m}^2,\qquad ${f(Ieff, 0)}(2) + (2 + 2)(9.81)(${f(cA, 4)}) = ${f(Ieff * 2, 2)} + ${f(Gat(qa[0]), 3)} = ${f(Ieff * 2 + Gat(qa[0]), 3)} = \tau_1(0.25)\ \checkmark`,
+                HD('③ t = tb 직전 → 직후'),
+                R`&\Delta\tau_1 = I_{\text{eff}}\,\Delta\ddot\theta_1 = ${f(Ieff, 0)}(0 - 2) = ${f(-2 * Ieff, 0)}\ \text{N·m}\quad (\text{순간적으로 } 12\ \text{N·m 감소})`),
+              html: R`${ls([R`출발 직후에는 팔이 거의 매달려 있어 중력 토크가 작고(\(c_1 \approx 0\)), 토크의 대부분(${f(Ieff * 2 / ra.tau[0] * 100, 0)}%)이 팔을 가속시키는 데 쓰임`, R`\(t_b\)에서 LPB의 가속도가 계단처럼 2 → 0으로 바뀜 → 모터 토크도 12 N·m 계단 변화 → 충격·진동`, R`실제 로봇에서 LPB 혼합 경계를 부드럽게(저크 제한) 만드는 이유가 바로 이것`])}`
+            }
+          ]
+        };
+      }
+    });
+  }
+
+  window.COURSE.chapters.push({ id: 'final', title: '기말 대비: 개념 · 예제 · 실전', short: '🎯 기말 대비', groups: { concept: '① 핵심 개념', example: '② 연습 예제', practice: '③ 실전 기말 문제' }, sections });
+  window.COURSE.chapters.push({ id: 'mockfinal', title: '1시간 모의 기말 (Ch4 · Ch5 · Ch6 슬라이드 22까지)', short: '⏱ 모의 기말', groups: { info: '시험 안내', set1: '세트 1', set2: '세트 2' }, sections: msections });
 })();
