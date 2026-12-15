@@ -503,6 +503,34 @@
     };
   });
 
+  hook('s-1', b => {
+    const { J3, v3, tau, f1, Pj } = b.calcData;
+    return {
+      1: ck('³J의 성분을 구하시오.', num('J₁₁', J3[0][0]), num('J₂₁', J3[1][0]), num('J₂₂', J3[1][1])),
+      2: ck('³v₃를 구하시오.', num('v_x', v3[0], { unit: 'm/s', tol: 0.002 }), num('v_y', v3[1], { unit: 'm/s', tol: 0.002 })),
+      3: ck('¹f₁과 τ를 구하시오.', num('¹f₁,x', f1[0], { tol: 0.02 }), num('¹f₁,y', f1[1], { tol: 0.02 }), num('τ₁', tau[0], { unit: 'N·m', tol: 0.02 }), num('τ₂', tau[1], { unit: 'N·m', tol: 0.02 })),
+      4: ck('관절 일률을 구하시오.', num('τᵀΘ̇', Pj, { unit: 'W', tol: 0.01 }))
+    };
+  });
+  hook('s-2', b => {
+    const { qn, vq, ta, aq, Tq, Tc } = b.calcData;
+    return {
+      1: ck('a₃, a₄, a₅를 구하시오.', num('a₃', qn.a[3]), num('a₄', qn.a[4]), num('a₅', qn.a[5])),
+      2: ck('최대 속도, 최대 가속도와 그 시점을 구하시오.', num('θ̇max', vq, { unit: '°/s', tol: 0.02 }), num('t (가속도 최대)', ta, { unit: 's', tol: 0.003 }), num('|θ̈|max', aq, { unit: '°/s²', tol: 0.05 })),
+      3: think('5차식이 3차식보다 얻는 것과 치르는 것을 설명해 보세요.'),
+      4: ck('두 다항식의 최단 T를 구하시오.', num('T (5차)', Tq, { unit: 's', tol: 0.005 }), num('T (3차)', Tc, { unit: 's', tol: 0.005 }))
+    };
+  });
+  hook('s-3', b => {
+    const { r, rC, rT, Ij } = b.calcData;
+    return {
+      1: ck('C₂ 기준 I_zz와 관절 2 기준 I_zz를 구하시오.', num('I_zz (C₂)', 0.1, { unit: 'kg·m²', tol: 0.002 }), num('I_zz (관절 2)', Ij, { unit: 'kg·m²', tol: 0.002 })),
+      2: ck('¹v̇_C1과 ²v̇_C2를 구하시오.', num('¹v̇_C1,x', r.vc1[0], { tol: 0.01 }), num('²v̇_C2,x', r.vc2[0], { tol: 0.01 }), num('²v̇_C2,y', r.vc2[1], { tol: 0.01 })),
+      3: ck('N₂, τ₂, τ₁을 구하시오.', num('N₂', r.N2, { unit: 'N·m', tol: 0.005 }), num('τ₂', r.tau[1], { unit: 'N·m', tol: 0.02 }), num('τ₁', r.tau[0], { unit: 'N·m', tol: 0.02 })),
+      4: ck('두 점질량 모델의 τ₂를 구하시오.', num('(i) C₂', rC.tau[1], { unit: 'N·m', tol: 0.02 }), num('(ii) 끝', rT.tau[1], { unit: 'N·m', tol: 0.02 }))
+    };
+  });
+
   /* ===== Mock exam ===== */
   const AX = { x: rx, y: ry, z: rz };
   hook('x-p1', (b, P) => {

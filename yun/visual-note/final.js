@@ -680,7 +680,7 @@
         steps: [
           {
             t: '시험 범위와 범위 밖',
-            html: R`<p><b>세트마다 시험 시간 60분, 3문제, 100점.</b> 세트 1과 세트 2는 같은 범위를 다른 유형으로 묻습니다. 계산기(CASIO fx-570ES PLUS) 사용, 각도 모드에 주의(문제마다 표시).</p>
+            html: R`<p><b>세트마다 시험 시간 60분, 3문제, 100점.</b> 세트 1·2는 궤적 → 동역학처럼 챕터를 잇는 복합 문제가 있고, 세트 3은 문제마다 한 챕터만 씁니다. 계산기(CASIO fx-570ES PLUS) 사용, 각도 모드에 주의(문제마다 표시).</p>
             <div class="vh">시험 범위 (이 모의고사에 나오는 것)</div>
             ${ls([R`<b>Ch4</b> 4.1–4.8 전체: 속도 전파, 자코비안(편미분으로 구하기), 특이점, 정역학 \(\tau = J^T\mathcal F\), 가상 일, 힘·속도 좌표 변환`,
               R`<b>Ch5</b> 5.1–5.6 전체: 3차 다항식, 경유점, 5차식, LPB와 최소 가속도, 경유점 LPB`,
@@ -698,6 +698,9 @@
             <div class="vh">세트 2</div>${ls([R`<b>N1</b> (30점, 약 15분) · Ch4: RP 팔 (직동 관절) 자코비안 → 힘과 토크의 단위 → 같은 힘을 {1}에서 다시 계산 → 특이점과 힘의 쌍대성`,
               R`<b>N2</b> (30점, 약 15분) · Ch5: 경유점 3차식 → 휴리스틱 속도 → 경유점 가속도 점프 → 가속도 연속 조건`,
               R`<b>N3</b> (40점, 약 30분) · Ch5 LPB → Ch6: 곧은 팔을 LPB로 들어 올릴 때 혼합 구간과 직선 구간의 토크 비교`])}
+            <div class="vh">세트 3 (문제마다 한 챕터만)</div>${ls([R`<b>S1</b> (30점, 약 15분) · Ch4만: 속도 전파로 \({}^3J\) → 정적 힘 전파로 \(\tau\) → 일률의 부호`,
+              R`<b>S2</b> (30점, 약 15분) · Ch5만: 5차식 계수 → 최대 속도·가속도(저크 = 0) → 3차식과 비교 → 모터 한계`,
+              R`<b>S3</b> (40점, 약 30분) · Ch6만: 막대 링크의 관성 텐서 → 상태를 직접 준 반복 Newton–Euler → 모델링 오차`])}
             <p>모든 풀이는 <b>① 일반식 → ② 이 문제의 값 정리 → ③ 숫자 대입 → 결과</b> 순서이고, 마지막 소문항은 숫자가 의미하는 바를 설명하는 문제입니다.</p>
             <p class="note">각 단계의 "직접 풀기" 칸에 먼저 답을 넣어 보고 풀이를 여세요.</p>`
           }
@@ -1220,6 +1223,259 @@
     });
   }
 
+  /* ================= 세트 3: 단일 챕터 ================= */
+  /* ---------- S1 · Ch4 only: velocity propagation and static force propagation ---------- */
+  {
+    const p = { m1: 0, m2: 0, l1: 0.8, l2: 0.5, vs: 1.3 }, q = [30 / DEG, 60 / DEG], qd = [0.5, -1];
+    const s2 = Math.sin(q[1]), c2 = Math.cos(q[1]);
+    const J3 = [[p.l1 * s2, 0], [p.l1 * c2 + p.l2, p.l2]], v3 = mv(J3, qd), f3 = [0, 10];
+    const tau = [J3[0][0] * f3[0] + J3[1][0] * f3[1], J3[0][1] * f3[0] + J3[1][1] * f3[1]];
+    const f1 = [c2 * f3[0] - s2 * f3[1], s2 * f3[0] + c2 * f3[1]], n2 = p.l2 * f3[1], n1 = n2 + p.l1 * f1[1];
+    const Pj = tau[0] * qd[0] + tau[1] * qd[1], Pc = f3[0] * v3[0] + f3[1] * v3[1];
+    const v2 = [p.l1 * s2 * qd[0], p.l1 * c2 * qd[0]];
+    msec({
+      id: 's-1', group: 'set3', ref: '문제 1 · 30점 · Ch4만', title: 'S1 · 속도 전파로 ³J, 힘 전파로 τ',
+      view: V2, grid: [3, 0.5], scale: 0.7, fsize: 1,
+      build() {
+        return {
+          calcData: { J3, v3, tau, f1, n2, n1, Pj },
+          answers: [{ label: R`\(\tau_1\)`, val: tau[0], unit: 'N·m', tol: 0.02, dp: 2 }, { label: R`\(\tau_2\)`, val: tau[1], unit: 'N·m', tol: 0.02, dp: 2 }],
+          init(S) { arm(S, q, p, { f3: true }); },
+          steps: [
+            {
+              t: '문제',
+              html: head(1, 30, R`<p>${SCOPE('Ch4만 · 속도 전파 · 정적 힘 전파')} A planar 2R arm has \(l_1 = 0.8\) m, \(l_2 = 0.5\) m, and the tool frame \(\{3\}\) at the tip has the same orientation as \(\{2\}\). The arm is at \(\Theta = (30^\circ, 60^\circ)\). Use the modified D–H frames of the lecture; ignore gravity.</p>
+              <p>(a) [10 pts] Using velocity propagation from the base, find \({}^3v_3\) in terms of \(\dot\theta_1, \dot\theta_2\), and write \({}^3J(\Theta)\). Evaluate it at this configuration.</p>
+              <p>(b) [6 pts] For \(\dot\Theta = (0.5, -1)\) rad/s, find \({}^3v_3\) and explain what each of its components means.</p>
+              <p>(c) [10 pts] The tip pushes on the environment with \({}^3f_3 = (0, 10, 0)\) N, \({}^3n_3 = 0\). Using static force propagation toward the base, find \({}^1f_1\), \(\tau_1\) and \(\tau_2\). Verify with \({}^3J^T\,{}^3f_3\).</p>
+              <p>(d) [4 pts] Compute the power at the joints and at the tip for the motion of (b) and the force of (c). Interpret the sign.</p>`)
+            },
+            {
+              t: '(a) 속도 전파 → ³J',
+              do(S) { arm(S, q, p, { f3: true }); },
+              tex: AL(HD('① 일반식: 속도 전파 (회전 관절)'),
+                R`&{}^{i+1}\omega_{i+1} = {}^{i+1}_iR\,{}^i\omega_i + \dot\theta_{i+1}\,{}^{i+1}\hat Z_{i+1},\qquad {}^{i+1}v_{i+1} = {}^{i+1}_iR\big({}^iv_i + {}^i\omega_i\times{}^iP_{i+1}\big)`,
+                HD('② 링크 1'), R`&{}^1\omega_1 = \dot\theta_1\hat Z,\qquad {}^1v_1 = 0`,
+                HD('③ 링크 2'),
+                R`&{}^2\omega_2 = (\dot\theta_1 + \dot\theta_2)\hat Z,\qquad {}^2v_2 = {}^2_1R\big(0 + \dot\theta_1\hat Z\times l_1\hat X\big) = R_Z(\theta_2)^T\begin{bmatrix}0\\ l_1\dot\theta_1\end{bmatrix} = \begin{bmatrix}c_2(0) + s_2l_1\dot\theta_1\\ -s_2(0) + c_2l_1\dot\theta_1\end{bmatrix} = \begin{bmatrix}l_1s_2\dot\theta_1\\ l_1c_2\dot\theta_1\end{bmatrix}`,
+                HD('④ 끝점 {3} (³₂R = I)'),
+                R`&{}^3v_3 = I\big({}^2v_2 + {}^2\omega_2\times l_2\hat X\big) = \begin{bmatrix}l_1s_2\dot\theta_1\\ l_1c_2\dot\theta_1 + l_2(\dot\theta_1 + \dot\theta_2)\end{bmatrix} = \underbrace{\begin{bmatrix}l_1s_2 & 0\\ l_1c_2 + l_2 & l_2\end{bmatrix}}_{{}^3J}\begin{bmatrix}\dot\theta_1\\ \dot\theta_2\end{bmatrix}`,
+                HD('⑤ 대입: s₂ = sin 60° = 0.866, c₂ = 0.5'),
+                R`&{}^3J = \begin{bmatrix}0.8(${f(s2, 4)}) & 0\\ 0.8(0.5) + 0.5 & 0.5\end{bmatrix} = ${bm(J3, 4)}`),
+              html: R`${ls([R`\(\omega \times P\) = "관절이 돌 때 다음 원점이 원을 따라 움직이는 속도"를 차례로 더해 가는 방법`, R`\(\theta_1\)은 \({}^3J\)에 나오지 않음: 팔 전체를 돌려도 {3}에서 본 모양은 같으므로. \({}^0J\)가 필요하면 \({}^0_3R\)을 곱함`])}`
+            },
+            {
+              t: '(b) Θ̇ = (0.5, −1): ³v₃',
+              do(S) { arm(S, q, p, { f3: true }); avec(S, 'v', 'F3', [v3[0], v3[1], 0], 2.5, { c: 'pt', label: '³v₃', w: 1.1 }); },
+              tex: AL(HD('① 일반식'), R`&{}^3v_3 = {}^3J\,\dot\Theta`,
+                HD('② 대입'), R`&{}^3v_3 = ${bm(J3, 4)}\begin{bmatrix}0.5\\ -1\end{bmatrix} = \begin{bmatrix}${f(J3[0][0], 4)}(0.5) + 0(-1)\\ 0.9(0.5) + 0.5(-1)\end{bmatrix} = ${cv(v3, 4)}\ \text{m/s}`),
+              html: R`${ls([R`\(x_3\) 성분 (링크 2 방향) \(= ${f(v3[0], 3)}\): 관절 1만 이 방향 속도를 만듦 (\(J_{12} = 0\))`, R`\(y_3\) 성분 (링크 2에 수직) \(= ${f(v3[1], 3)}\): 관절 1의 몫 \(+0.45\)과 관절 2의 몫 \(-0.5\)이 거의 상쇄`])}`
+            },
+            {
+              t: '(c) 정적 힘 전파 → τ',
+              do(S) { arm(S, q, p, { f3: true }); avec(S, 'f3', 'F3', [0, 10, 0], 0.05, { c: 'k', label: '³f₃ = (0, 10)', w: 1.1 }); avec(S, 'f2', 'F2', [0, 10, 0], 0.05, { c: 'warn', label: '²f₂', w: 1 }); avec(S, 'f1', 'F1', [f1[0], f1[1], 0], 0.05, { c: 'warn', label: '¹f₁', w: 1 }); tq(S, 't1', 'J1', tau[0], 8, { col: 'j1', label: `τ₁ = ${f(tau[0], 2)}` }); tq(S, 't2', 'J2', tau[1], 8, { col: 'j2', label: `τ₂ = ${f(tau[1], 2)}` }); },
+              tex: AL(HD('① 일반식: 정적 힘 전파 (끝 → 베이스)'),
+                R`&{}^if_i = {}^i_{i+1}R\,{}^{i+1}f_{i+1},\qquad {}^in_i = {}^i_{i+1}R\,{}^{i+1}n_{i+1} + {}^iP_{i+1}\times{}^if_i,\qquad \tau_i = {}^in_i^T\,{}^i\hat Z_i`,
+                HD('② 링크 2'),
+                R`&{}^2f_2 = I\,{}^3f_3 = (0,\ 10),\qquad {}^2n_2 = 0 + (l_2, 0, 0)\times(0, 10, 0) = (0,\ 0,\ 0.5(10))\ \Rightarrow\ \tau_2 = ${f(n2, 2)}\ \text{N·m}`,
+                HD('③ 링크 1'),
+                R`&{}^1f_1 = R_Z(\theta_2)\,{}^2f_2 = \begin{bmatrix}c_2(0) - s_2(10)\\ s_2(0) + c_2(10)\end{bmatrix} = \begin{bmatrix}-${f(s2, 4)}(10)\\ 0.5(10)\end{bmatrix} = ${cv(f1, 3)}`,
+                R`&{}^1n_1 = {}^1_2R\,{}^2n_2 + (l_1,0,0)\times{}^1f_1 = ${f(n2, 2)} + 0.8(${f(f1[1], 2)}) = ${f(n1, 2)}\ \Rightarrow\ \tau_1 = ${f(n1, 2)}\ \text{N·m}`,
+                HD('④ 검산: τ = ³Jᵀ ³f₃'),
+                R`&\begin{bmatrix}${f(J3[0][0], 4)} & 0.9\\ 0 & 0.5\end{bmatrix}\begin{bmatrix}0\\ 10\end{bmatrix} = \begin{bmatrix}${f(J3[0][0], 4)}(0) + 0.9(10)\\ 0(0) + 0.5(10)\end{bmatrix} = ${cv(tau, 2)}\ \checkmark`),
+              html: R`${ls([R`힘 자체는 회전만 하며 그대로 전달 (크기 10 N 유지)`, R`모멘트는 "다음 관절의 모멘트 + 지렛대 × 힘"으로 관절마다 쌓임 → 베이스 쪽 관절일수록 토크가 큼`, R`\(J^T\)는 이 전파 과정을 한 번에 계산한 결과`])}`
+            },
+            {
+              t: '(d) 일률과 부호',
+              do(S) { arm(S, q, p, { f3: true }); avec(S, 'v', 'F3', [v3[0], v3[1], 0], 2.5, { c: 'pt', label: '³v₃', w: 1.1 }); avec(S, 'f3', 'F3', [0, 10, 0], 0.05, { c: 'k', label: '³f₃', w: 1.1 }); },
+              tex: AL(HD('① 일반식'), R`&P = \tau^T\dot\Theta = {}^3f_3^T\,{}^3v_3`,
+                HD('② 대입'),
+                R`&\tau^T\dot\Theta = ${f(tau[0], 2)}(0.5) + ${f(tau[1], 2)}(-1) = ${f(Pj, 3)}\ \text{W},\qquad f^Tv = 0(${f(v3[0], 4)}) + 10(${f(v3[1], 4)}) = ${f(Pc, 3)}\ \text{W}`),
+              html: R`<p>음수: 끝점이 미는 방향(\(+y_3\))과 반대로 움직이고 있습니다. 환경이 로봇을 밀어내며 로봇에 일을 하고, 모터는 에너지를 받아 브레이크처럼 동작합니다.</p>`
+            }
+          ]
+        };
+      }
+    });
+  }
+
+  /* ---------- S2 · Ch5 only: quintic vs cubic ---------- */
+  {
+    const TJ = window.TRAJ, th0 = 10, thf = 40, D = thf - th0, T = 2;
+    const qn = TJ.quintic(th0, thf, T), cu = TJ.cubic(th0, thf, T);
+    const vq = 15 * D / (8 * T), u = (3 - Math.sqrt(3)) / 6, ta = u * T, aq = 10 * D / (Math.sqrt(3) * T * T);
+    const vc = 1.5 * D / T, ac = 6 * D / T / T, VL = 20, AL_ = 40;
+    const Tq = Math.max(15 * D / (8 * VL), Math.sqrt(10 * D / (Math.sqrt(3) * AL_))), Tc = Math.max(1.5 * D / VL, Math.sqrt(6 * D / AL_));
+    const gh = [{ q: th0, label: 'θ₀' }, { q: thf, label: 'θ_f' }];
+    const both = (t, title) => TJ.plot(qn, t, { title, extra: [Object.assign({ c: 'var(--mute)' }, TJ.sampled(cu, T))], legend: '실선 5차식 · 점선 3차식' });
+    msec({
+      id: 's-2', group: 'set3', ref: '문제 2 · 30점 · Ch5만', title: 'S2 · 5차식: 매끄러움의 값',
+      view: TJ.VIEW1, grid: [3, 0.5], scale: 0.7, fsize: 1,
+      build() {
+        return {
+          calcData: { qn, vq, ta, aq, Tq, Tc },
+          answers: [{ label: R`\(a_3\)`, val: qn.a[3], unit: '', tol: 0.01, dp: 3 }, { label: R`\(|\ddot\theta|_{\max}\)`, val: aq, unit: '°/s²', tol: 0.05, dp: 2 }],
+          init(S) { TJ.oneLink(S, th0, gh); },
+          steps: [
+            {
+              t: '문제',
+              html: head(2, 30, R`<p>${SCOPE('Ch5만 · 3차식 · 5차식')} A joint moves from \(\theta_0 = 10^\circ\) to \(\theta_f = 40^\circ\) in \(T = 2\) s, with zero velocity and zero acceleration at both ends.</p>
+              <p>(a) [8 pts] Find the quintic polynomial \(\theta(t) = a_0 + a_1t + \dots + a_5t^5\).</p>
+              <p>(b) [10 pts] Find the peak velocity and the peak acceleration of the quintic, and when they occur. (Hint: the acceleration is extreme where the jerk \(\dddot\theta\) is zero.)</p>
+              <p>(c) [6 pts] Compare with the rest-to-rest cubic over the same motion. What does the quintic gain, and what does it pay?</p>
+              <p>(d) [6 pts] The motor allows \(|\dot\theta| \le 20^\circ/\text{s}\) and \(|\ddot\theta| \le 40^\circ/\text{s}^2\). Find the shortest \(T\) for each polynomial and explain which limit is active.</p>`)
+            },
+            {
+              t: '(a) 5차식 계수',
+              do(S) { TJ.oneLink(S, thf, gh, { from: th0 }); },
+              vpInfo: TJ.plot(qn, T, { title: '5차식' }),
+              tex: AL(HD('① 조건 6개 → 계수 6개'),
+                R`&\theta(0) = \theta_0,\ \dot\theta(0) = 0,\ \ddot\theta(0) = 0,\ \theta(T) = \theta_f,\ \dot\theta(T) = 0,\ \ddot\theta(T) = 0`,
+                R`&\Rightarrow\ a_0 = \theta_0,\ a_1 = a_2 = 0,\qquad a_3 = \frac{10\Delta}{T^3},\ \ a_4 = -\frac{15\Delta}{T^4},\ \ a_5 = \frac{6\Delta}{T^5}`,
+                R`&(\text{앞 세 식에서 } a_0, a_1, a_2;\ \text{뒤 세 식 } a_3T^3 + a_4T^4 + a_5T^5 = \Delta,\ 3a_3T^2 + 4a_4T^3 + 5a_5T^4 = 0,\ 6a_3T + 12a_4T^2 + 20a_5T^3 = 0 \text{을 풀면})`,
+                HD('② 대입 (Δ = 30°, T = 2)'),
+                R`&a_3 = \frac{10(30)}{2^3} = ${f(qn.a[3], 3)},\quad a_4 = -\frac{15(30)}{2^4} = ${f(qn.a[4], 4)},\quad a_5 = \frac{6(30)}{2^5} = ${f(qn.a[5], 4)}`,
+                R`&\theta(t) = 10 + ${f(qn.a[3], 3)}t^3 - ${f(-qn.a[4], 4)}t^4 + ${f(qn.a[5], 4)}t^5`),
+              html: R`<p>3차식은 조건이 4개(위치·속도 양 끝)라 가속도를 정할 수 없었습니다. 5차식은 양 끝 가속도까지 0으로 맞춰서, 출발·정지 순간에 가속도가 갑자기 생기거나 사라지지 않습니다.</p>`
+            },
+            {
+              t: '(b) 최대 속도와 최대 가속도',
+              do(S) { TJ.oneLink(S, qn.ev(ta)[0], gh, { from: th0 }); },
+              vpInfo: both(ta, `가속도 최대: t = ${f(ta, 3)} s`),
+              tex: AL(HD('① 최대 속도: 대칭이라 가운데 (θ̈(T/2) = 0)'),
+                R`&\dot\theta = 3a_3t^2 + 4a_4t^3 + 5a_5t^4\ \Rightarrow\ \dot\theta(1) = 3(${f(qn.a[3], 3)})(1)^2 + 4(${f(qn.a[4], 4)})(1)^3 + 5(${f(qn.a[5], 4)})(1)^4 = ${f(qn.ev(1)[1], 3)}^\circ/\text{s}`,
+                R`&(\text{일반식으로는 } \dot\theta_{\max} = \tfrac{15\Delta}{8T} = \tfrac{15(30)}{16} = ${f(vq, 3)})`,
+                HD('② 최대 가속도: 저크 = 0'),
+                R`&\dddot\theta = 6a_3 + 24a_4t + 60a_5t^2 = \frac{60\Delta}{T^3}\left(1 - 6u + 6u^2\right) = 0,\quad u = \frac{t}{T}\ \Rightarrow\ u = \frac{3 - \sqrt3}{6} = ${f(u, 4)}\ \Rightarrow\ t = ${f(ta, 4)}\ \text{s}`,
+                R`&\ddot\theta = 6a_3t + 12a_4t^2 + 20a_5t^3 = 6(${f(qn.a[3], 3)})(${f(ta, 4)}) + 12(${f(qn.a[4], 4)})(${f(ta, 4)})^2 + 20(${f(qn.a[5], 4)})(${f(ta, 4)})^3`,
+                R`&\phantom{\ddot\theta} = ${f(6 * qn.a[3] * ta, 3)} - ${f(-12 * qn.a[4] * ta * ta, 3)} + ${f(20 * qn.a[5] * ta ** 3, 3)} = ${f(aq, 3)}^\circ/\text{s}^2\quad (= \tfrac{10\Delta}{\sqrt3\,T^2})`),
+              html: R`<p>가속도는 0에서 출발해 \(t = ${f(ta, 2)}\) s에 최대가 되고, 가운데에서 0, 감속 쪽에서 같은 크기로 음의 최대가 됩니다 (\(t = T - ${f(ta, 2)}\)).</p>`
+            },
+            {
+              t: '(c) 3차식과 비교',
+              do(S) { TJ.oneLink(S, thf, gh, { from: th0 }); },
+              vpInfo: both(0.05, '출발 직후: 3차식은 가속도가 이미 최대'),
+              tex: AL(HD('① 3차식 (rest-to-rest)'),
+                R`&\dot\theta_{\max} = \frac{3\Delta}{2T} = \frac{3(30)}{4} = ${f(vc, 2)},\qquad |\ddot\theta|_{\max} = \frac{6\Delta}{T^2} = \frac{6(30)}{4} = ${f(ac, 2)}\ \ (t = 0)`,
+                HD('② 비교'),
+                R`&\text{최대 속도: } ${f(vq, 3)} \text{ vs } ${f(vc, 2)}\ (+${f((vq / vc - 1) * 100, 0)}\%),\qquad \text{최대 가속도: } ${f(aq, 2)} \text{ vs } ${f(ac, 2)},\qquad \ddot\theta(0):\ 0 \text{ vs } ${f(ac, 0)}`),
+              html: R`${ls([R`얻는 것: 출발·정지 순간 가속도가 0 → 토크가 계단처럼 튀지 않음, 저크 유한 → 진동·충격 감소`, R`치르는 것: 가속을 천천히 시작하므로 가운데에서 더 빨리 달려야 함 → 최대 속도 25% 증가`])}`
+            },
+            {
+              t: '(d) 모터 한계에서 최단 시간',
+              do(S) { TJ.oneLink(S, thf, gh, { from: th0 }); },
+              tex: AL(HD('① 각 한계를 T에 대해 푼다'),
+                R`&\text{5차식: } \frac{15\Delta}{8T} \le 20 \Rightarrow T \ge \frac{15(30)}{8(20)} = ${f(15 * D / (8 * VL), 3)},\qquad \frac{10\Delta}{\sqrt3T^2} \le 40 \Rightarrow T \ge \sqrt{\frac{10(30)}{\sqrt3(40)}} = ${f(Math.sqrt(10 * D / (Math.sqrt(3) * AL_)), 3)}`,
+                R`&\text{3차식: } \frac{3\Delta}{2T} \le 20 \Rightarrow T \ge \frac{3(30)}{2(20)} = ${f(1.5 * D / VL, 3)},\qquad \frac{6\Delta}{T^2} \le 40 \Rightarrow T \ge \sqrt{\frac{6(30)}{40}} = ${f(Math.sqrt(6 * D / AL_), 3)}`,
+                HD('② 큰 쪽'), R`&T_{\text{5차}} = ${f(Tq, 3)}\ \text{s (속도 한계)},\qquad T_{\text{3차}} = ${f(Tc, 3)}\ \text{s (속도 한계)}`),
+              html: R`${ls([R`가속도 한계만 보면 5차식이 오히려 조금 빠름 (최대 가속도가 더 작으므로)`, R`이 모터는 속도 한계가 빡빡해서 둘 다 속도 한계가 시간을 결정 → 가운데에서 더 빨리 달려야 하는 5차식이 ${f(Tq - Tc, 2)} s 더 걸림`, R`결론: 매끄러움(5차식)과 빠름은 모터의 어느 한계가 빡빡한지에 따라 바뀜`])}`
+            }
+          ]
+        };
+      }
+    });
+  }
+
+  /* ---------- S3 · Ch6 only: NE with a distributed-mass link (inertia tensor) ---------- */
+  {
+    const p = { m1: 2, m2: 1.2, l1: 1, l2: 1, lc: 0.5, g: 9.81 }; p.I2 = p.m2 * p.l2 ** 2 / 12;
+    function neRod(q, qd, qdd, pp) {
+      const g = pp.g, c1 = Math.cos(q[0]), s1 = Math.sin(q[0]), c2 = Math.cos(q[1]), s2 = Math.sin(q[1]);
+      const w1 = qd[0], wd1 = qdd[0], w2 = qd[0] + qd[1], wd2 = qdd[0] + qdd[1];
+      const vd1 = [g * s1, g * c1, 0], vc1 = [-pp.l1 * w1 * w1 + vd1[0], pp.l1 * wd1 + vd1[1], 0];
+      const vd2 = [c2 * vc1[0] + s2 * vc1[1], -s2 * vc1[0] + c2 * vc1[1], 0];
+      const vc2 = [-pp.lc * w2 * w2 + vd2[0], pp.lc * wd2 + vd2[1], 0];
+      const F2 = vc2.map(x => x * pp.m2), N2 = (pp.I2 || 0) * wd2, f2 = F2.slice(), n2z = N2 + pp.lc * F2[1];
+      const F1 = vc1.map(x => x * pp.m1), Rf2 = [c2 * f2[0] - s2 * f2[1], s2 * f2[0] + c2 * f2[1], 0];
+      const f1 = [F1[0] + Rf2[0], F1[1] + Rf2[1], 0], n1z = pp.l1 * F1[1] + n2z + pp.l1 * Rf2[1];
+      return { w1: [0, 0, w1], wd1: [0, 0, wd1], w2: [0, 0, w2], wd2: [0, 0, wd2], vd1, vc1, vd2, vc2, F1, F2, N2, f2, f3: [0, 0, 0], Rf2, f1, n2: [0, 0, n2z], n1: [0, 0, n1z], tau: [n1z, n2z] };
+    }
+    const q = [PI / 2, -PI / 2], qd = [1, 0], qdd = [0, 2], r = neRod(q, qd, qdd, p);
+    const rC = neRod(q, qd, qdd, Object.assign({}, p, { I2: 0 })), rT = neRod(q, qd, qdd, Object.assign({}, p, { I2: 0, lc: p.l2 }));
+    const Ij = p.I2 + p.m2 * p.lc ** 2;
+    const rodArm = (S, o) => {
+      arm(S, q, p, { g: o && o.g });
+      delete S.bodies.pm2;
+      fr(S, 'C2', mul(S.frames.F2.T, tr(p.lc, 0, 0)), { label: 'C₂', size: 0.22, hidden: true });
+      body(S, 'rod', 'F2', 'box', [p.l2, 0.09, 0.09], [p.l2 / 2, 0, 0], { c: 'j2', op: 0.55 });
+      body(S, 'cm2', 'C2', 'sph', [0.06], O, { c: 'j2' });
+    };
+    msec({
+      id: 's-3', group: 'set3', ref: '문제 3 · 40점 · Ch6만 (슬라이드 3–21)', title: 'S3 · 막대 링크의 Newton–Euler: 관성 텐서까지',
+      view: { pos: [0.8, -6.4, 1.0], target: [0.55, 0, 0.6] }, grid: [3, 0.5], scale: 0.7, fsize: 1,
+      build() {
+        return {
+          calcData: { r, rC, rT, Ij },
+          answers: [{ label: R`\(\tau_2\)`, val: r.tau[1], unit: 'N·m', tol: 0.02, dp: 3 }, { label: R`\(\tau_1\)`, val: r.tau[0], unit: 'N·m', tol: 0.02, dp: 3 }],
+          init(S) { rodArm(S, { g: true }); },
+          steps: [
+            {
+              t: '문제',
+              html: head(3, 40, R`<p>${SCOPE('Ch6만 · 관성 텐서 · 반복 Newton–Euler (궤적 없이 상태를 직접 줌)')} A planar 2R arm in a vertical plane (gravity \(g = 9.81\) m/s² along \(-\hat Y_0\)). Link 1 is modelled as a point mass \(m_1 = 2\) kg at its end, \(l_1 = 1\) m. Link 2 is a <b>uniform slender rod</b> of mass \(m_2 = 1.2\) kg and length \(l_2 = 1\) m (centre of mass \(C_2\) at \(l_2/2\)). There is no tip load. At this instant</p>
+              <p style="text-align:center">\(\Theta = (90^\circ, -90^\circ),\quad \dot\Theta = (1, 0)\ \text{rad/s},\quad \ddot\Theta = (0, 2)\ \text{rad/s}^2\)</p>
+              <p>(a) [8 pts] Write the inertia tensor of link 2 about \(C_2\) (box formula, slender limit). Using the parallel-axis theorem, find its moment of inertia about joint 2, and explain the difference.</p>
+              <p>(b) [12 pts] Using the outward iteration (\({}^0\dot v_0 = g\hat Y_0\)), find \({}^1\dot v_{C_1}\), \({}^2\omega_2\), \({}^2\dot\omega_2\) and \({}^2\dot v_{C_2}\).</p>
+              <p>(c) [12 pts] Using the inward iteration, find \({}^2F_2\), \({}^2N_2\), \(\tau_2\), \({}^1f_1\) and \(\tau_1\).</p>
+              <p>(d) [8 pts] Recompute \(\tau_2\) if link 2 were modelled (i) as a point mass at \(C_2\), (ii) as a point mass at its tip. Which modelling error is larger, and why?</p>`)
+            },
+            {
+              t: '(a) 막대의 관성 텐서와 평행축 정리',
+              do(S) { rodArm(S); arc(S, 'Iz', { f: 'C2', c: [0, 0, 0.03], n: Z, u: X, ang: 300, r: 0.14, col: 'j2', label: `I<sub>zz</sub> = ${f(p.I2, 2)}` }); },
+              tex: AL(HD('① 일반식: 직육면체 (변 a, b, c), 질량 중심 기준'),
+                R`&{}^CI = \begin{bmatrix}\frac{m}{12}(b^2 + c^2) & 0 & 0\\ 0 & \frac{m}{12}(a^2 + c^2) & 0\\ 0 & 0 & \frac{m}{12}(a^2 + b^2)\end{bmatrix}`,
+                HD('② 가는 막대: a = l₂ (x₂ 방향), b, c → 0'),
+                R`&{}^{C_2}I_2 \approx \begin{bmatrix}0 & 0 & 0\\ 0 & \frac{m_2l_2^2}{12} & 0\\ 0 & 0 & \frac{m_2l_2^2}{12}\end{bmatrix},\qquad I_{zz} = \frac{1.2(1)^2}{12} = ${f(p.I2, 3)}\ \text{kg·m}^2`,
+                HD('③ 평행축 정리: 관절 2 기준 (P_C = (l₂/2, 0, 0))'),
+                R`&{}^AI = {}^CI + m\big[(P_C^TP_C)I_3 - P_CP_C^T\big]\ \Rightarrow\ I_{zz}^{(J_2)} = \frac{m_2l_2^2}{12} + m_2\left(\frac{l_2}{2}\right)^2 = ${f(p.I2, 3)} + 1.2(0.5)^2 = ${f(Ij, 3)}\ \text{kg·m}^2\ \left(= \tfrac{m_2l_2^2}{3}\right)`),
+              html: R`${ls([R`평면 팔이 \(z\)축으로만 돌기 때문에 Newton–Euler에는 \(I_{zz}\)만 쓰입니다.`, R`관절 2 기준 0.4 중 0.3은 "질량 중심이 반지름 0.5로 도는 몫"(\(m r^2\)), 0.1만 "막대가 자기 중심으로 도는 몫"`, R`Newton–Euler는 이 둘을 \(F_2\)(질량 중심의 운동)와 \(N_2\)(자기 회전)로 따로 계산함`])}`
+            },
+            {
+              t: '(b) 바깥쪽 반복',
+              do(S) { rodArm(S); avec(S, 'a1', 'F2', r.vc1, 0.05, { c: 'j1', label: '¹v̇<sub>C1</sub>', w: 1 }); avec(S, 'a2', 'C2', r.vc2, 0.05, { c: 'j2', label: '²v̇<sub>C2</sub>', w: 1 }); },
+              tex: AL(HD('① 일반식'), TX.out,
+                HD('② 값 정리'),
+                R`&s_1 = \sin 90^\circ = 1,\ c_1 = 0;\qquad c_2 = \cos(-90^\circ) = 0,\ s_2 = \sin(-90^\circ) = -1;\qquad {}^2P_{C_2} = (l_2/2,\ 0,\ 0) = (0.5,\ 0,\ 0)`,
+                HD('③ 링크 1'),
+                R`&{}^1\omega_1 = 1,\ \ {}^1\dot\omega_1 = 0,\qquad {}^1\dot v_1 = (gs_1,\ gc_1) = (9.81(1),\ 9.81(0)) = ${v2(r.vd1, 2)}`,
+                R`&{}^1\dot v_{C_1} = (-l_1\omega_1^2 + gs_1,\ l_1\dot\omega_1 + gc_1) = (-1(1)^2 + 9.81,\ 1(0) + 0) = ${v2(r.vc1, 2)}`,
+                HD('④ 링크 2'),
+                R`&{}^2\omega_2 = 1 + 0 = 1,\qquad {}^2\dot\omega_2 = 0 + 2 = 2`,
+                R`&{}^2\dot v_2 = R_Z(\theta_2)^T\,{}^1\dot v_{C_1} = (c_2x + s_2y,\ -s_2x + c_2y) = (0(8.81) + (-1)(0),\ 1(8.81) + 0(0)) = ${v2(r.vd2, 2)}`,
+                R`&{}^2\dot v_{C_2} = \underbrace{(0,\ 0.5(2))}_{\dot\omega_2\times P_C} + \underbrace{(-0.5(1)^2,\ 0)}_{\omega_2\times(\omega_2\times P_C)} + {}^2\dot v_2 = (-0.5 + 0,\ 1 + 8.81) = ${v2(r.vc2, 2)}`),
+              html: R`${ls([R`링크 1은 수직(위), 링크 2는 수평(+x₀ 방향)입니다. {2}의 \(y_2\)는 위쪽.`, R`\({}^2\dot v_2 = (0, 8.81)\): 중력 트릭의 \(g\)(위로 9.81)에서 링크 1 끝의 구심 가속도 1을 뺀 값이 \(y_2\) 방향으로 들어옴`, R`\(\dot v_{C_2}\)는 관절 2가 아니라 <b>막대의 가운데</b>의 가속도 → 지렛대 0.5 사용`])}`
+            },
+            {
+              t: '(c) 안쪽 반복 (N₂ 포함)',
+              do(S) { rodArm(S); FV(S, r, p, { c2: 'C2', k: 0.03, kt: 8 }); arc(S, 'N2', { f: 'C2', c: [0, 0, 0.03], n: Z, u: X, ang: r.N2 * 300, r: 0.12, col: 'acc', label: `N₂ = ${f(r.N2, 2)}` }); },
+              tex: AL(HD('① 일반식'),
+                R`&{}^iF_i = m_i\,{}^i\dot v_{C_i},\quad {}^iN_i = {}^{C_i}I_i\,{}^i\dot\omega_i + {}^i\omega_i\times{}^{C_i}I_i\,{}^i\omega_i,\quad {}^if_i = {}^i_{i+1}R\,{}^{i+1}f_{i+1} + {}^iF_i`,
+                R`&{}^in_i = {}^iN_i + {}^i_{i+1}R\,{}^{i+1}n_{i+1} + {}^iP_{C_i}\times{}^iF_i + {}^iP_{i+1}\times{}^i_{i+1}R\,{}^{i+1}f_{i+1},\quad \tau_i = n_{i,z}`,
+                HD('② 링크 2 (끝점 하중 없음)'),
+                R`&{}^2F_2 = 1.2\,${v2(r.vc2, 2)} = ${v2(r.F2, 3)},\qquad {}^2N_2 = I_{zz}\dot\omega_2 + \underbrace{\omega\times I\omega}_{0\ (\omega \parallel z,\ I\omega \parallel z)} = ${f(p.I2, 3)}(2) = ${f(r.N2, 3)}`,
+                R`&{}^2f_2 = {}^2F_2,\qquad \tau_2 = N_{2,z} + ({}^2P_{C_2}\times{}^2F_2)_z = ${f(r.N2, 3)} + 0.5(${f(r.F2[1], 3)}) = ${f(r.tau[1], 3)}\ \text{N·m}`,
+                HD('③ 링크 1 (점질량: N₁ = 0)'),
+                R`&{}^1F_1 = 2\,${v2(r.vc1, 2)} = ${v2(r.F1, 2)},\qquad {}^1_2R\,{}^2f_2 = (c_2f_x - s_2f_y,\ s_2f_x + c_2f_y) = (0 - (-1)(${f(r.F2[1], 3)}),\ (-1)(${f(r.F2[0], 3)}) + 0) = ${v2(r.Rf2, 3)}`,
+                R`&{}^1f_1 = ${v2(r.F1, 2)} + ${v2(r.Rf2, 3)} = ${v2(r.f1, 3)}`,
+                R`&\tau_1 = l_1F_{1,y} + \tau_2 + l_1({}^1_2R\,{}^2f_2)_y = 1(0) + ${f(r.tau[1], 3)} + 1(${f(r.Rf2[1], 3)}) = ${f(r.tau[0], 3)}\ \text{N·m}`),
+              html: R`${FVNOTE}${ls([R`파란 호 \(N_2\): 막대가 <b>자기 중심 \(C_2\)</b>를 축으로 각가속하는 데 필요한 모멘트 → 질량 중심에 작용`, R`\(\tau_1\)에는 \(m_1\)의 몫이 없음: 링크 1이 수직이라 \(F_1\)이 링크 방향뿐 → 지렛대 0`])}`
+            },
+            {
+              t: '(d) 모델을 바꾸면',
+              do(S) { rodArm(S); FV(S, r, p, { c2: 'C2', show: ['F', 'tau'], k: 0.03, kt: 8 }); },
+              tex: AL(HD('① (i) C₂에 점질량 (I = 0)'),
+                R`&\tau_2 = 0 + 0.5(${f(rC.F2[1], 3)}) = ${f(rC.tau[1], 3)}\ \text{N·m}\qquad (\text{차이 } ${f(r.tau[1] - rC.tau[1], 3)} = N_2)`,
+                HD('② (ii) 끝에 점질량 (지렛대 1, I = 0)'),
+                R`&{}^2\dot v_{C} = (-1(1)^2 + 0,\ 1(2) + 8.81) = ${v2(rT.vc2, 2)},\quad F = 1.2\,${v2(rT.vc2, 2)} = ${v2(rT.F2, 3)},\quad \tau_2 = 1(${f(rT.F2[1], 3)}) = ${f(rT.tau[1], 3)}\ \text{N·m}`,
+                HD('③ 오차 비교'),
+                R`&\text{(i): } ${f((rC.tau[1] / r.tau[1] - 1) * 100, 1)}\%,\qquad \text{(ii): } +${f((rT.tau[1] / r.tau[1] - 1) * 100, 0)}\%`),
+              html: R`${ls([R`(i) 질량 위치는 맞고 자기 회전 관성만 빠짐 → \(N_2 = 0.2\)만큼, 약 3% 작음`, R`(ii) 질량을 끝에 두면 중력의 지렛대와 가속의 반지름이 둘 다 2배 → 2배 넘게 큼`, R`교훈: 점질량 모델에서는 <b>질량을 어디에 두느냐</b>가 회전 관성 무시보다 훨씬 중요. 그래서 슬라이드 22 예제는 질량을 실제로 링크 끝에 있다고 가정함`])}`
+            }
+          ]
+        };
+      }
+    });
+  }
+
   window.COURSE.chapters.push({ id: 'final', title: '기말 대비: 개념 · 예제 · 실전', short: '🎯 기말 대비', groups: { concept: '① 핵심 개념', example: '② 연습 예제', practice: '③ 실전 기말 문제' }, sections });
-  window.COURSE.chapters.push({ id: 'mockfinal', title: '1시간 모의 기말 (Ch4 · Ch5 · Ch6 슬라이드 22까지)', short: '⏱ 모의 기말', groups: { info: '시험 안내', set1: '세트 1', set2: '세트 2' }, sections: msections });
+  window.COURSE.chapters.push({ id: 'mockfinal', title: '1시간 모의 기말 (Ch4 · Ch5 · Ch6 슬라이드 22까지)', short: '⏱ 모의 기말', groups: { info: '시험 안내', set1: '세트 1 (복합)', set2: '세트 2 (복합)', set3: '세트 3 (단일 챕터)' }, sections: msections });
 })();
